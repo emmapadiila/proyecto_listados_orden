@@ -17,6 +17,7 @@ import { Toast } from "@/components/ui/toast";
 import { useCifra, useConsultaNegocio } from "@/hooks/use-cifra";
 import { useListado } from "@/hooks/use-datos";
 import { useInstalacion } from "@/hooks/use-instalacion";
+import { CobrosFallidos } from "@/modules/pagos/components/cobros-fallidos";
 import { mensajeDe } from "@/utils/errores";
 import { responsableActivo } from "@/utils/saldos";
 
@@ -118,6 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Button onClick={() => void recargar()}>Actualizar</Button>
                 </div>
               )}
+              <CobrosFallidos />
               {children}
             </div>
           ) : error ? (

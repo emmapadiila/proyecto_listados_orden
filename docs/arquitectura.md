@@ -34,6 +34,7 @@ Pantalla o formulario   src/modules/<módulo>/components
 Lecturas                src/hooks/use-datos.tsx      listas por páginas, detalle y totales
 Cambios y ventanas      src/hooks/use-cifra.tsx      ejecuta operaciones y abre formularios
 Copia en memoria        src/hooks/cache.ts           qué lecturas deja viejas cada cambio
+Pagos en curso          src/hooks/cobros.ts          se muestran antes de confirmarse
         ↓
 Contratos               src/types/api.ts             CifraApi (negocio) y SesionApi (cuentas)
         ↓
@@ -71,6 +72,19 @@ PostgreSQL         saldo, permisos, duplicados y restricciones: decide en el mom
 - **Dinero escrito a mano:** `interpretarCop` solo lee el texto. No corrige negativos ni decimales, para que el esquema explique qué pasa.
 - **Respuestas de PostgreSQL:** las funciones que devuelven JSON se comprueban con `validations/respuestas.ts`. Si la base y el código dejan de coincidir, falla en ese punto y no más adelante con una cifra vacía.
 - **Pruebas:** `tests/unit/validacion-compartida.test.ts` envía los mismos datos al formulario y al endpoint. `tests/integration/consultas.test.ts` pasa cada función SQL por su esquema.
+
+## Pagos optimistas
+
+Al registrar un pago, la ventana se cierra y el saldo baja al instante, con la marca «Guardando…». Si el servidor lo rechaza, el saldo vuelve y queda un aviso para reintentar, revisar o descartar.
+
+- **Los pagos en curso van en una lista aparte** (`src/utils/cobros.ts`) y se descuentan al mostrar. No se cambia lo leído ni se guarda una copia para restaurarla: esa copia borraría los pagos que llegaran mientras tanto. Deshacer uno es quitarlo de la lista.
+- **Se muestra el menor** entre el saldo leído y el esperado. Una lectura que ya incluye el pago no lo descuenta dos veces.
+- **Los de una misma persona se envían en fila** (`scope` de TanStack Query): el segundo puede depender del saldo que deja el primero.
+- **Reintentar envía exactamente lo mismo**, así que `peticiones.ts` repite la clave y PostgreSQL no duplica.
+- **Pagar todo** lleva el saldo que vio la persona. Si cambió, PostgreSQL no cobra.
+- Solo los pagos son optimistas: es la operación que se repite muchas veces seguidas. Los totales del listado esperan la confirmación.
+
+Para verlo en desarrollo, escribe en la consola del navegador `sessionStorage.setItem("cifra-fallos", "lento,rechazo,corte")`: cada pago gasta uno. No existe en una compilación normal.
 
 ## Protección de las pantallas
 

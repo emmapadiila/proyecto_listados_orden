@@ -3,9 +3,12 @@
 import { Notice } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { NombreIcono } from "@/components/ui/icon";
+import { useCobros } from "@/hooks/cobros";
 import { useCifra, type VistaRegistro } from "@/hooks/use-cifra";
 import { useEspacio } from "@/hooks/use-datos";
+import { CobrosFallidos } from "@/modules/pagos/components/cobros-fallidos";
 import type { Registro } from "@/types/cobros";
+import { saldoConCobros } from "@/utils/cobros";
 import { formatoCop } from "@/utils/dinero";
 import { fechaDia } from "@/utils/fechas";
 import { medidaProducto } from "@/utils/peso";
@@ -15,9 +18,12 @@ import { estaVencido, partidasDisponibles, resumir } from "@/utils/saldos";
 export function FichaRegistro({ registro }: { registro: Registro }) {
   const { espacio, dinero } = useEspacio();
   const { abrir } = useCifra();
-  const { total, pagado, debe, sinEntregar, porConfirmar, confirmado } = resumir(
-    [registro],
-    dinero,
+  const cobros = useCobros();
+  const { total, sinEntregar, porConfirmar, confirmado, ...leido } = resumir([registro], dinero);
+  const debe = saldoConCobros(cobros, registro.id, leido.debe);
+  const pagado = total - debe;
+  const guardando = cobros.some(
+    (cobro) => cobro.registroId === registro.id && cobro.estado === "guardando",
   );
   const archivado = Boolean(
     espacio.listados.find(({ id }) => id === registro.listadoId)?.archivadoEn,
@@ -48,6 +54,12 @@ export function FichaRegistro({ registro }: { registro: Registro }) {
           </div>
         ))}
       </dl>
+      {guardando && (
+        <Notice tone="neutral" role="status">
+          Guardando el pago…
+        </Notice>
+      )}
+      <CobrosFallidos registroId={registro.id} />
       {!registro.productos.length && (
         <p className="rounded-xl border border-line p-3 text-sm text-subtle">
           Aún no tiene compras. Toca «Editar información» para anotarlas.

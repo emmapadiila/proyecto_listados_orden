@@ -10,6 +10,7 @@ import { ErrorLectura, EsqueletoFilas } from "@/components/ui/lista-progresiva";
 import { Modal } from "@/components/ui/modal";
 import { api } from "@/config/api";
 import { SIN_CANCELAR } from "@/hooks/cache";
+import { useCobros } from "@/hooks/cobros";
 import { useCifra, type VentanaModal, type VistaRegistro } from "@/hooks/use-cifra";
 import { ProveedorDetalle, useDetalle, useListado, useNegocio } from "@/hooks/use-datos";
 import { useEnvio } from "@/hooks/use-envio";
@@ -34,6 +35,7 @@ import { FormCorregirPago } from "@/modules/pagos/components/form-corregir-pago"
 import { FormPago } from "@/modules/pagos/components/form-pago";
 import { FormResponsable } from "@/modules/responsables/components/form-responsable";
 import type { ConsultaDetalle, Detalle, ListadoConResumen } from "@/types/api";
+import { saldoConCobros } from "@/utils/cobros";
 import { nombrePersona, saldoRegistro } from "@/utils/saldos";
 
 // Menos frecuentes, y algunas traen código pesado: se descargan al abrirlas.
@@ -92,6 +94,7 @@ type Contenido = [titulo: string, cuerpo: ReactNode];
 export function ModalHost({ modal, instalar }: Props) {
   const { negocio } = useNegocio();
   const { abrir, cerrar } = useCifra();
+  const cobros = useCobros();
   const router = useRouter();
   const lecturaListado = useListado("listadoId" in modal ? modal.listadoId : undefined);
   const lecturaDetalle = useDetalle(consultaDe(modal));
@@ -110,7 +113,8 @@ export function ModalHost({ modal, instalar }: Props) {
             key={modal.fila.registroId}
             registroId={modal.fila.registroId}
             listadoId={modal.fila.listadoId}
-            saldo={modal.fila.debe}
+            cliente={modal.fila.cliente}
+            saldo={saldoConCobros(cobros, modal.fila.registroId, modal.fila.debe)}
             modo="cobrar"
             onGuardado={cerrar}
           />,
@@ -310,7 +314,8 @@ export function ModalHost({ modal, instalar }: Props) {
     const pago = {
       registroId: registro.id,
       listadoId: listado.id,
-      saldo: saldoRegistro(registro),
+      cliente: nombrePersona(detalle, registro.personaId),
+      saldo: saldoConCobros(cobros, registro.id, saldoRegistro(registro)),
       onGuardado: volver,
     };
     const cuerpos: Record<VistaRegistro, ReactNode> = {

@@ -24,7 +24,9 @@ import {
   responsableActivo,
   type EstadoDinero,
 } from "@/utils/saldos";
+import { filaConCobros } from "@/utils/cobros";
 import type { Grupo } from "./cache";
+import { useCobros } from "./cobros";
 import { useConsultaNegocio } from "./use-cifra";
 
 /** Espera a que se deje de escribir antes de buscar. */
@@ -88,12 +90,17 @@ export const useListado = (id?: string) =>
     enabled: Boolean(id),
   });
 
-export const useRegistros = (listadoId: string, filtro: FiltroRegistros) =>
-  usePaginas(
+export function useRegistros(listadoId: string, filtro: FiltroRegistros) {
+  const cobros = useCobros();
+  const consulta = usePaginas(
     ["registros", listadoId, filtro],
     (pagina: number) => api.listarRegistros(listadoId, { ...filtro, pagina }),
     porRegistro,
   );
+  const { filas: leidas } = consulta;
+  const filas = useMemo(() => leidas.map((fila) => filaConCobros(fila, cobros)), [leidas, cobros]);
+  return { ...consulta, filas };
+}
 
 export const usePagos = (filtro: FiltroPagos) =>
   usePaginas(

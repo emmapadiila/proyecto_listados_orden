@@ -1,13 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FormError } from "@/components/ui/badge";
 import { Button, SubmitButton } from "@/components/ui/button";
 import { Field, Input, MoneyInput } from "@/components/ui/fields";
-import { api } from "@/config/api";
 import { useCifra } from "@/hooks/use-cifra";
 import { useNegocio } from "@/hooks/use-datos";
-import { useEnvio } from "@/hooks/use-envio";
 import { SelectorResponsable } from "@/modules/responsables/components/selector-responsable";
 import type { MetodoPago } from "@/types/cobros";
 import { formatoCop, interpretarCop } from "@/utils/dinero";
@@ -23,12 +21,14 @@ let ultimoMetodo: MetodoPago | undefined;
 export function FormPago({
   registroId,
   listadoId,
+  cliente,
   saldo,
   modo,
   onGuardado,
 }: {
   registroId: string;
   listadoId: string;
+  cliente: string;
   saldo: number;
   /**
    * - `completo`: paga todo el saldo.
@@ -39,8 +39,9 @@ export function FormPago({
   onGuardado: () => void;
 }) {
   const { negocio, activo } = useNegocio();
-  const { ejecutar } = useCifra();
-  const { error, setError, pendiente, enviar } = useEnvio();
+  const { cobrar } = useCifra();
+  const [error, setError] = useState<string>();
+  const enviado = useRef(false);
   const metodos = metodosActivos(negocio).map(({ nombre }) => nombre);
   const [metodo, setMetodo] = useState<MetodoPago | undefined>(
     () => metodoPredeterminado(negocio) ?? metodos.find((nombre) => nombre === ultimoMetodo),
@@ -65,20 +66,13 @@ export function FormPago({
       fecha: anterior ? aInstante(fecha) : undefined,
     });
     if (!revision.ok) return setError(revision.mensaje);
+    // Un doble toque no cobra dos veces.
+    if (enviado.current) return;
+    enviado.current = true;
     const { datos } = revision;
-    void enviar(() =>
-      ejecutar(() => api.registrarPago(registroId, datos), {
-        mensaje: datos.monto
-          ? `Abono de ${formatoCop(datos.monto)} registrado.`
-          : "Pago completo registrado.",
-        cambio: "pago",
-        fila: () => ({ listadoId, registroId }),
-        alTerminar: () => {
-          ultimoMetodo = metodo;
-          onGuardado();
-        },
-      }),
-    );
+    cobrar({ registroId, listadoId, cliente, datos, monto: datos.monto ?? saldo, base: saldo });
+    ultimoMetodo = metodo;
+    onGuardado();
   }
 
   return (
@@ -159,7 +153,7 @@ export function FormPago({
         </Field>
       )}
       <FormError error={error} />
-      <SubmitButton pending={pendiente}>
+      <SubmitButton pending={false}>
         {modo === "completo"
           ? "Confirmar pago completo"
           : pagaTodo

@@ -6,6 +6,7 @@ import { plural } from "@/utils/texto";
 import * as consultas from "./consultas";
 import type { EspacioDemo } from "./espacio-demo";
 import { estadoDemo } from "./estado-demo";
+import { simularFallo } from "./fallos-demo";
 import { conIdsActuales } from "./id-demo";
 import * as operaciones from "./operaciones";
 import { crearSemilla } from "./semilla";
@@ -166,6 +167,7 @@ export const apiSimulada: CifraApi = {
     );
   },
   async registrarPago(registroId, datos) {
+    await simularFallo();
     await aplicar(
       (espacio) => operaciones.registrarPago(espacio, registroId, datos),
       (espacio) => [

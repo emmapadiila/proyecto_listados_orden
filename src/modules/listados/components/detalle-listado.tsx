@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { ErrorLectura, EsqueletoFilas, ListaProgresiva } from "@/components/ui/lista-progresiva";
 import { PageHeader } from "@/components/ui/page-header";
 import { Progress } from "@/components/ui/progress";
+import { useCobros } from "@/hooks/cobros";
 import { useCifra } from "@/hooks/use-cifra";
 import { useListado, useNegocio, useRegistros, useRetardado } from "@/hooks/use-datos";
 import type { FilaRegistro, FiltroEstado, FiltroRegistros, ListadoConResumen } from "@/types/api";
@@ -460,6 +461,9 @@ const ESTADOS: Record<FilaRegistro["estadoPago"], [Tono, string]> = {
 function FilaPersona({ fila, onClick }: { fila: FilaRegistro; onClick: () => void }) {
   const { cliente: nombre, total, pagado, debe, sinEntregar, porConfirmar, pesoOz: peso } = fila;
   const [tono, estado] = ESTADOS[fila.estadoPago];
+  const guardando = useCobros().some(
+    (cobro) => cobro.registroId === fila.registroId && cobro.estado === "guardando",
+  );
   return (
     <button
       type="button"
@@ -487,6 +491,7 @@ function FilaPersona({ fila, onClick }: { fila: FilaRegistro; onClick: () => voi
       <span className="grid max-w-[47%] shrink-0 justify-items-end gap-0.5 text-right">
         <strong className="max-w-full text-sm break-words">{formatoCop(total)}</strong>
         <Badge tone={tono}>{estado}</Badge>
+        {guardando && <Badge tone="neutral">Guardando…</Badge>}
         {fila.vencido && <Badge tone="danger">Vencido</Badge>}
         {sinEntregar > 0 && <Badge tone="transit">Sin entregar</Badge>}
         {porConfirmar > 0 && <Badge tone="transit">Por confirmar</Badge>}

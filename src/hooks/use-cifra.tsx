@@ -16,6 +16,7 @@ import { api } from "@/config/api";
 import type { Anulable, FilaRegistro } from "@/types/api";
 import type { Categoria, ClaseListado, Metodo, Movimiento } from "@/types/cobros";
 import { mensajeDe } from "@/utils/errores";
+import { cobrar, descartarCobro, type NuevoCobro } from "./cobros";
 import { crearCache, refrescar, salirSiHaceFalta, type Cambio, type FilaCambiada } from "./cache";
 
 export type VistaRegistro = "completo" | "abono" | "historial" | "editar" | "mensaje";
@@ -71,11 +72,14 @@ interface ValorCifra {
     operacion: () => Promise<T>,
     opciones: OpcionesEjecucion<T>,
   ) => Promise<string | undefined>;
+  /** Registra un pago: se ve al instante y se confirma después. Los fallos quedan a la vista. */
+  cobrar: (cobro: NuevoCobro & { id?: string }) => void;
+  descartarCobro: (id: string) => void;
   modal: VentanaModal | null;
   abrir: (modal: VentanaModal) => void;
   cerrar: () => void;
   aviso: Aviso | null;
-  avisar: (texto: string) => void;
+  avisar: (texto: string, tono?: Aviso["tono"]) => void;
   cerrarAviso: () => void;
 }
 
@@ -106,7 +110,8 @@ export function CifraProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const avisar = useCallback(
-    (texto: string) => setAviso((previo) => ({ id: (previo?.id ?? 0) + 1, texto })),
+    (texto: string, tono?: Aviso["tono"]) =>
+      setAviso((previo) => ({ id: (previo?.id ?? 0) + 1, texto, tono })),
     [],
   );
 
@@ -137,6 +142,8 @@ export function CifraProvider({ children }: { children: ReactNode }) {
       errorCarga,
       recargar,
       ejecutar,
+      cobrar: (cobro: NuevoCobro & { id?: string }) => void cobrar(cache, cobro, avisar),
+      descartarCobro: (id: string) => descartarCobro(cache, id),
       modal,
       abrir: setModal,
       cerrar,
@@ -144,7 +151,7 @@ export function CifraProvider({ children }: { children: ReactNode }) {
       avisar,
       cerrarAviso,
     }),
-    [errorCarga, recargar, ejecutar, modal, cerrar, aviso, avisar, cerrarAviso],
+    [cache, errorCarga, recargar, ejecutar, modal, cerrar, aviso, avisar, cerrarAviso],
   );
   return (
     <QueryClientProvider client={cache}>
