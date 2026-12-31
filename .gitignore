@@ -1,0 +1,42 @@
+# Dependencias
+node_modules/
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# TypeScript
+*.tsbuildinfo
+
+# Pruebas
+coverage/
+playwright-report/
+test-results/
+
+# Variables de entorno (solo se versiona la plantilla)
+.env*
+!.env.example
+
+# Certificados y claves
+*.pem
+*.key
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# Vercel
+.vercel/
+
+# Registros
+*.log
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+.idea/
+
+# Vitest
+.vitest/
