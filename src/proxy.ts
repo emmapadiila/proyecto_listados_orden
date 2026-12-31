@@ -12,7 +12,7 @@ const PUBLICAS = new Set(["/", "/ingresar", "/registro", "/recuperar"]);
  * endpoint comprueba la sesión y los permisos por su cuenta.
  */
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
   if (process.env.NEXT_PUBLIC_DATOS !== "servidor" || PUBLICAS.has(pathname)) {
     return NextResponse.next();
   }
@@ -45,7 +45,7 @@ export async function proxy(request: NextRequest) {
   if (data || isAuthRetryableFetchError(error)) return respuesta;
 
   const destino = new URL("/ingresar", config.app);
-  destino.searchParams.set("volver", pathname);
+  destino.searchParams.set("volver", pathname + search);
   const redireccion = NextResponse.redirect(destino);
   // Conserva el borrado de las cookies de una sesión vencida.
   for (const cookie of respuesta.cookies.getAll()) redireccion.cookies.set(cookie);

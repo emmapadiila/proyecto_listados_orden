@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/fields";
@@ -8,8 +7,10 @@ import { FilterChips } from "@/components/ui/filter-chips";
 import { ListaProgresiva } from "@/components/ui/lista-progresiva";
 import { PageHeader } from "@/components/ui/page-header";
 import { useAuditoria, useNegocio } from "@/hooks/use-datos";
+import { useFiltros } from "@/hooks/use-filtros";
 import { SECCIONES_AUDITORIA, type SeccionAuditoria } from "@/types/api";
 import { fechaHora } from "@/utils/fechas";
+import { idConocido, opcion, texto } from "@/utils/filtros-url";
 
 type Seccion = SeccionAuditoria | "todo";
 
@@ -20,6 +21,12 @@ const SECCIONES: { value: Seccion; label: string }[] = [
     label: SECCIONES_AUDITORIA[value],
   })),
 ];
+
+const NOMBRES = Object.fromEntries(SECCIONES.map(({ value }) => [value, value])) as Record<
+  Seccion,
+  string
+>;
+const CAMPOS = { seccion: opcion("todo", NOMBRES), responsable: texto };
 
 const VOLVER = { href: "/perfil", label: "Tu espacio" };
 
@@ -39,8 +46,9 @@ export function Auditoria() {
 /** Quién hizo cada cambio. Es de solo lectura: ninguna entrada se puede borrar. */
 function Historial() {
   const { negocio } = useNegocio();
-  const [seccion, setSeccion] = useState<Seccion>("todo");
-  const [responsableId, setResponsableId] = useState("");
+  const { filtros, cambiar, paginaUrl } = useFiltros(CAMPOS);
+  const { seccion } = filtros;
+  const responsableId = idConocido(negocio.responsables, filtros.responsable);
   const consulta = useAuditoria({
     seccion: seccion === "todo" ? undefined : seccion,
     responsableId: responsableId || undefined,
@@ -59,14 +67,14 @@ function Historial() {
             label="Tipo de cambio"
             options={SECCIONES}
             value={seccion}
-            onChange={setSeccion}
+            onChange={(nueva) => cambiar({ seccion: nueva })}
             deslizable
           />
           <Select
             aria-label="Quién hizo el cambio"
             className="text-sm"
             value={responsableId}
-            onChange={(evento) => setResponsableId(evento.target.value)}
+            onChange={(evento) => cambiar({ responsable: evento.target.value })}
           >
             <option value="">Todas las personas</option>
             {negocio.responsables.map(({ id, nombre }) => (
@@ -78,6 +86,7 @@ function Historial() {
         </div>
         <ListaProgresiva
           consulta={consulta}
+          paginaUrl={paginaUrl}
           vacio={
             <EmptyState
               icon="shield"

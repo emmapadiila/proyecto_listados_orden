@@ -10,12 +10,12 @@ const RECURSOS: Record<Anulable, string> = {
 };
 
 /** Lectura con filtros. Los vacíos no se envían. */
-function leer<T>(ruta: string, filtro: object = {}): Promise<T> {
+function leer<T>(ruta: string, filtro: object = {}, senal?: AbortSignal): Promise<T> {
   const consulta = new URLSearchParams();
   for (const [nombre, valor] of Object.entries(filtro)) {
     if (valor !== undefined && valor !== "") consulta.set(nombre, String(valor));
   }
-  return pedir<T>("GET", consulta.size ? `${ruta}?${consulta}` : ruta);
+  return pedir<T>("GET", consulta.size ? `${ruta}?${consulta}` : ruta, undefined, senal);
 }
 
 /** Implementación real de `CifraApi`. Los contratos de cada endpoint están en `docs/api.md`. */
@@ -32,20 +32,21 @@ export const apiRemota: CifraApi = {
     }
   },
   obtenerResumen: () => leer("resumen"),
-  listarListados: (filtro) => leer("listados", filtro),
+  listarListados: (filtro, senal) => leer("listados", filtro, senal),
   obtenerListado: (id) => leer(`listados/${id}`),
-  listarRegistros: (listadoId, filtro) => leer(`listados/${listadoId}/registros`, filtro),
+  listarRegistros: (listadoId, filtro, senal) =>
+    leer(`listados/${listadoId}/registros`, filtro, senal),
   obtenerDetalle: (consulta) => leer("detalle", consulta),
-  listarPagos: (filtro) => leer("pagos", filtro),
-  listarClientes: (filtro) => leer("clientes", filtro),
+  listarPagos: (filtro, senal) => leer("pagos", filtro, senal),
+  listarClientes: (filtro, senal) => leer("clientes", filtro, senal),
   listarCobradores: () => leer("cobradores"),
   listarTraslados: (filtro) => leer("traslados", filtro),
   consultarDinero: (consulta) => pedir("POST", "dinero", consulta),
-  listarMovimientos: (filtro) => leer("movimientos", filtro),
+  listarMovimientos: (filtro, senal) => leer("movimientos", filtro, senal),
   obtenerCaja: (desde) => leer("caja", { desde }),
   revisarImportacion: (listadoId, texto) =>
     pedir("POST", `listados/${listadoId}/importaciones/revision`, { texto }),
-  listarAuditoria: (filtro) => leer("auditoria", filtro),
+  listarAuditoria: (filtro, senal) => leer("auditoria", filtro, senal),
 
   crearListado: (datos) => pedir("POST", "listados", datos),
   async editarListado(id, datos) {

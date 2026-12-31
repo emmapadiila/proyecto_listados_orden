@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { SIN_CANCELAR } from "@/hooks/cache";
+import type { PaginaUrl } from "@/hooks/use-filtros";
 import { mensajeDe } from "@/utils/errores";
+import { MAXIMO_PAGINA } from "@/utils/filtros-url";
 import { Notice } from "./badge";
 import { Button } from "./button";
 import { EmptyState } from "./empty-state";
@@ -13,7 +15,7 @@ interface Consulta {
   isPending: boolean;
   isError: boolean;
   error: Error | null;
-  data?: unknown;
+  data?: { pages: unknown[] };
   isPlaceholderData: boolean;
   hasNextPage: boolean;
   isFetching: boolean;
@@ -29,12 +31,15 @@ export function ListaProgresiva({
   vacio,
   children,
   esqueleto = <EsqueletoFilas />,
+  paginaUrl,
 }: {
   consulta: Consulta;
   /** Cuando no hay nada que mostrar. */
   vacio: ReactNode;
   children: ReactNode;
   esqueleto?: ReactNode;
+  /** Para recordar en la dirección hasta dónde se leyó. */
+  paginaUrl?: PaginaUrl;
 }) {
   const { isPending, isError, error, data, hasNextPage, isFetchingNextPage, fetchNextPage } =
     consulta;
@@ -54,6 +59,16 @@ export function ListaProgresiva({
     observador.observe(elemento);
     return () => observador.disconnect();
   }, [puedeSeguir, fetchNextPage]);
+
+  // Al recargar o abrir un enlace, lee hasta la página de la dirección. Después la dirección sigue
+  // a la lista, sin anotarse en el historial: bajar no es un paso que se deshaga con «Atrás».
+  const leidas = data?.pages.length ?? 0;
+  const estable = leidas > 0 && !consulta.isFetching && !consulta.isPlaceholderData && !isError;
+  useEffect(() => {
+    if (!paginaUrl || !estable) return;
+    if (leidas < paginaUrl.pagina && hasNextPage) void fetchNextPage(SIN_CANCELAR);
+    else if (Math.min(leidas, MAXIMO_PAGINA) !== paginaUrl.pagina) paginaUrl.fijar(leidas);
+  }, [paginaUrl, estable, leidas, hasNextPage, fetchNextPage]);
 
   if (isPending) return esqueleto;
   if (isError && !data) {

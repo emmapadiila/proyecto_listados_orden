@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { rutaListado } from "@/components/navigation/rutas";
 import { NotebookArt } from "@/components/shared/notebook-art";
 import { Button } from "@/components/ui/button";
@@ -14,11 +13,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Progress } from "@/components/ui/progress";
 import { StatCards } from "@/components/ui/stat-cards";
 import { useCifra } from "@/hooks/use-cifra";
-import { useListados, useNegocio, useResumen, useRetardado } from "@/hooks/use-datos";
+import { useListados, useNegocio, useResumen } from "@/hooks/use-datos";
+import { useBusqueda, useFiltros } from "@/hooks/use-filtros";
 import type { ListadoConResumen } from "@/types/api";
 import type { ClaseListado } from "@/types/cobros";
 import { formatoCop } from "@/utils/dinero";
 import { fechaHora } from "@/utils/fechas";
+import { idConocido, opcion, texto } from "@/utils/filtros-url";
 import { plural } from "@/utils/texto";
 
 const CLASES = [
@@ -28,14 +29,28 @@ const CLASES = [
 ] as const;
 const ARCHIVADOS = { value: "archivados", label: "Archivados" } as const;
 
+const CAMPOS = {
+  buscar: texto,
+  tipo: opcion("todos", {
+    todos: "todos",
+    venta: "ventas",
+    prestamo: "prestamos",
+    archivados: "archivados",
+  }),
+  categoria: texto,
+};
+
 /** Todos los listados, o solo los de una clase. */
 export function DirectorioListados({ clase }: { clase?: ClaseListado }) {
   const { negocio } = useNegocio();
   const { abrir } = useCifra();
   const { data: resumen } = useResumen();
-  const [categoriaId, setCategoriaId] = useState("");
-  const [busqueda, setBusqueda] = useState("");
-  const [filtro, setFiltro] = useState<ClaseListado | "todos" | "archivados">(clase ?? "todos");
+  const { filtros, cambiar, paginaUrl } = useFiltros(CAMPOS);
+  const { buscar: q, tipo } = filtros;
+  const categoriaId = idConocido(negocio.categorias, filtros.categoria);
+  const [busqueda, setBusqueda] = useBusqueda(q, cambiar);
+  // En la pantalla de una sola clase, solo se elige entre activos y archivados.
+  const filtro = clase && tipo !== "archivados" ? clase : tipo;
   const soloPrestamos = clase === "prestamo";
   const nuevo = () => abrir({ tipo: "nuevo-listado", clase });
 
@@ -47,7 +62,6 @@ export function DirectorioListados({ clase }: { clase?: ClaseListado }) {
     : hayArchivados
       ? [...CLASES, ARCHIVADOS]
       : CLASES;
-  const q = useRetardado(busqueda.trim());
   const consulta = useListados({
     q: q || undefined,
     clase: clase ?? (filtro === "venta" || filtro === "prestamo" ? filtro : undefined),
@@ -118,7 +132,7 @@ export function DirectorioListados({ clase }: { clase?: ClaseListado }) {
                 aria-label="Categoría"
                 className="max-w-[42%] text-sm sm:w-44 sm:max-w-none"
                 value={categoriaId}
-                onChange={(evento) => setCategoriaId(evento.target.value)}
+                onChange={(evento) => cambiar({ categoria: evento.target.value })}
               >
                 <option value="">Todas las categorías</option>
                 {negocio.categorias.map(({ id, nombre }) => (
@@ -144,11 +158,12 @@ export function DirectorioListados({ clase }: { clase?: ClaseListado }) {
             label="Tipo de listado"
             options={opciones}
             value={filtro}
-            onChange={setFiltro}
+            onChange={(nuevo) => cambiar({ tipo: nuevo === clase ? "todos" : nuevo })}
           />
         )}
         <ListaProgresiva
           consulta={consulta}
+          paginaUrl={paginaUrl}
           esqueleto={<EsqueletoTarjetas />}
           vacio={
             <div className="rounded-[24px] border border-line bg-paper shadow-card">

@@ -86,6 +86,17 @@ Al registrar un pago, la ventana se cierra y el saldo baja al instante, con la m
 
 Para verlo en desarrollo, escribe en la consola del navegador `sessionStorage.setItem("cifra-fallos", "lento,rechazo,corte")`: cada pago gasta uno. No existe en una compilación normal.
 
+## Filtros en la dirección
+
+Las listas guardan sus filtros en la dirección: `/pagos?buscar=Kevin&tipo=abonos&page=2`. Se conservan al recargar, se pueden compartir y «Atrás» los deshace. Cada pantalla declara los suyos en `CAMPOS`; las reglas están en `src/utils/filtros-url.ts` y el historial en `src/hooks/use-filtros.ts`.
+
+- **La dirección es la única fuente.** No hay una copia en el estado de React que se pueda desajustar.
+- **La búsqueda espera 300 ms** antes de pasar a la dirección. Empezar o borrar una búsqueda añade un paso al historial; corregirla reemplaza el actual.
+- **Al cambiar un filtro se cancela la lectura anterior** con un `AbortSignal` que llega hasta `fetch`. Los cambios de datos nunca se cancelan.
+- **`page` dice hasta qué página estaba leída la lista**, porque se lee por partes y no salta de página. Al abrir el enlace se leen todas hasta ella, con un máximo de 20.
+- **Lo que no se entiende se ignora**, incluido el identificador de un método o una persona de otro negocio. No da acceso a nada: los permisos los comprueba el servidor.
+- **La búsqueda queda en el historial del navegador** y puede llevar el nombre de una persona. Se aceptó para poder compartirla; nunca se envía en los avisos de fallos.
+
 ## Protección de las pantallas
 
 `src/proxy.ts` lleva a `/ingresar` a quien no ha entrado y renueva la sesión. Es una comodidad: las páginas no contienen datos. La barrera es cada endpoint, que comprueba la sesión y el rol, y PostgreSQL, que repite la comprobación con RLS. Ocultar un botón a un cobrador tampoco es una medida de seguridad.

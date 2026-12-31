@@ -47,8 +47,19 @@ function claveDe(huella: string) {
   return clave;
 }
 
+/** En un navegador sin `any` no se cancela, y la respuesta que sobra se descarta igual. */
+function conLimite(senal?: AbortSignal) {
+  const limite = AbortSignal.timeout(ESPERA_MAXIMA_MS);
+  return senal && "any" in AbortSignal ? AbortSignal.any([senal, limite]) : limite;
+}
+
 /** Solicitud a la API de Cifra. Devuelve `datos` o lanza un `ErrorCifra`. */
-export async function pedir<T = void>(metodo: Metodo, ruta: string, cuerpo?: unknown): Promise<T> {
+export async function pedir<T = void>(
+  metodo: Metodo,
+  ruta: string,
+  cuerpo?: unknown,
+  senal?: AbortSignal,
+): Promise<T> {
   const negocio = negocioElegido.leer();
   const texto = cuerpo === undefined ? undefined : JSON.stringify(cuerpo);
   // Las cuentas no usan clave: así una contraseña nunca queda en este mapa.
@@ -68,10 +79,12 @@ export async function pedir<T = void>(metodo: Metodo, ruta: string, cuerpo?: unk
         ...(conClave && { "Idempotency-Key": claveDe(huella) }),
         ...(negocio && { "X-Espacio-Id": negocio }),
       },
-      signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
+      signal: conLimite(senal),
     });
     datos = respuesta.status === 204 ? null : await respuesta.json();
   } catch {
+    // La abandonó quien la pidió: no es un fallo de la conexión.
+    if (senal?.aborted) throw senal.reason;
     throw new ErrorCifra(
       "sin_conexion",
       !conClave

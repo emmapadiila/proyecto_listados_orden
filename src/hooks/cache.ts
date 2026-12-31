@@ -50,7 +50,8 @@ export interface FilaCambiada {
 export function salirSiHaceFalta(error: unknown): boolean {
   const codigo = codigoDe(error);
   if (codigo === "sin_sesion") {
-    window.location.replace(`/ingresar?volver=${encodeURIComponent(window.location.pathname)}`);
+    const { pathname, search } = window.location;
+    window.location.replace(`/ingresar?volver=${encodeURIComponent(pathname + search)}`);
   } else if (codigo === "sin_espacio") {
     window.location.replace("/crear-negocio");
   } else {

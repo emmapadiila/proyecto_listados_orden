@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
-import { useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { BottomNav } from "@/components/navigation/bottom-nav";
 import { Brand } from "@/components/navigation/brand";
 import { listadoDeRuta, tituloRuta } from "@/components/navigation/rutas";
@@ -120,7 +120,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
               )}
               <CobrosFallidos />
-              {children}
+              {/* Las listas leen sus filtros de la dirección, que no se conoce al compilar. */}
+              <Suspense fallback={<Esqueleto />}>{children}</Suspense>
             </div>
           ) : error ? (
             <EmptyState

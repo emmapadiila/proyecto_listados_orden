@@ -1,17 +1,21 @@
 "use client";
 
-import { useState } from "react";
 import { Card, CardTitle } from "@/components/ui/card";
 import { ErrorLectura } from "@/components/ui/lista-progresiva";
 import { PageHeader } from "@/components/ui/page-header";
 import { useCaja } from "@/hooks/use-datos";
+import { useFiltros } from "@/hooks/use-filtros";
 import { formatoCop } from "@/utils/dinero";
 import { deDia, diaColombia, fechaCorta, sumarDias } from "@/utils/fechas";
+import { opcion } from "@/utils/filtros-url";
 import { totalizar } from "@/utils/movimientos";
 import { Graficos } from "./graficos";
 
+const CAMPOS = { dias: opcion("7", { "7": "7", "30": "30" }) };
+
 export function Reportes() {
-  const [dias, setDias] = useState(7);
+  const { filtros, cambiar } = useFiltros(CAMPOS);
+  const dias = Number(filtros.dias);
   const { data: caja, error, refetch } = useCaja(dias);
   const { ingresos, gasto, neto } = totalizar(caja?.dias ?? []);
   const hoy = diaColombia();
@@ -25,7 +29,11 @@ export function Reportes() {
         </Card>
       ) : (
         <>
-          <Graficos caja={caja?.dias ?? []} dias={dias} onDias={setDias} />
+          <Graficos
+            caja={caja?.dias ?? []}
+            dias={dias}
+            onDias={(nuevo) => cambiar({ dias: nuevo === 30 ? "30" : "7" })}
+          />
           <Card className="p-4 sm:p-6">
             <CardTitle
               title="Balance del período"

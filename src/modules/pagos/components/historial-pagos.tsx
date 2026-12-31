@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Badge, type Tono } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,12 +9,20 @@ import { Icon } from "@/components/ui/icon";
 import { ListaProgresiva } from "@/components/ui/lista-progresiva";
 import { PageHeader } from "@/components/ui/page-header";
 import { useCifra } from "@/hooks/use-cifra";
-import { useNegocio, usePagos, useRetardado } from "@/hooks/use-datos";
+import { useNegocio, usePagos } from "@/hooks/use-datos";
+import { useBusqueda, useFiltros } from "@/hooks/use-filtros";
 import type { FilaPago } from "@/types/api";
-import type { Pago } from "@/types/cobros";
 import { formatoCop } from "@/utils/dinero";
 import { fechaHora } from "@/utils/fechas";
+import { idConocido, opcion, texto } from "@/utils/filtros-url";
 import { plural } from "@/utils/texto";
+
+const CAMPOS = {
+  buscar: texto,
+  tipo: opcion("todos", { todos: "todos", completo: "completos", abono: "abonos" }),
+  metodo: texto,
+  recibio: texto,
+};
 
 const TIPOS = [
   { value: "todos", label: "Todos" },
@@ -31,11 +38,11 @@ function estadoPago({ montoNeto, confirmado, sinEntregar }: FilaPago): [Tono, st
 export function HistorialPagos() {
   const { negocio } = useNegocio();
   const { abrir } = useCifra();
-  const [busqueda, setBusqueda] = useState("");
-  const [tipo, setTipo] = useState<Pago["tipo"] | "todos">("todos");
-  const [metodoId, setMetodoId] = useState("");
-  const [receptorId, setReceptorId] = useState("");
-  const q = useRetardado(busqueda.trim());
+  const { filtros, cambiar, paginaUrl } = useFiltros(CAMPOS);
+  const { buscar: q, tipo } = filtros;
+  const metodoId = idConocido(negocio.metodos, filtros.metodo);
+  const receptorId = idConocido(negocio.responsables, filtros.recibio);
+  const [busqueda, setBusqueda] = useBusqueda(q, cambiar);
   const consulta = usePagos({
     q: q || undefined,
     tipo: tipo === "todos" ? undefined : tipo,
@@ -65,7 +72,7 @@ export function HistorialPagos() {
               aria-label="Método de pago"
               className="text-sm"
               value={metodoId}
-              onChange={(evento) => setMetodoId(evento.target.value)}
+              onChange={(evento) => cambiar({ metodo: evento.target.value })}
             >
               <option value="">Todos los métodos</option>
               {negocio.metodos.map(({ id, nombre }) => (
@@ -78,7 +85,7 @@ export function HistorialPagos() {
               aria-label="Quién recibió el dinero"
               className="text-sm"
               value={receptorId}
-              onChange={(evento) => setReceptorId(evento.target.value)}
+              onChange={(evento) => cambiar({ recibio: evento.target.value })}
             >
               <option value="">Recibió: todos</option>
               {negocio.responsables.map(({ id, nombre }) => (
@@ -89,7 +96,12 @@ export function HistorialPagos() {
             </Select>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <FilterChips label="Tipo de pago" options={TIPOS} value={tipo} onChange={setTipo} />
+            <FilterChips
+              label="Tipo de pago"
+              options={TIPOS}
+              value={tipo}
+              onChange={(nuevo) => cambiar({ tipo: nuevo })}
+            />
             <p className="text-sm text-subtle">
               {plural(consulta.total, "pago")} ·{" "}
               <strong>{formatoCop(consulta.ultima?.monto ?? 0)}</strong>
@@ -98,6 +110,7 @@ export function HistorialPagos() {
         </div>
         <ListaProgresiva
           consulta={consulta}
+          paginaUrl={paginaUrl}
           vacio={
             <EmptyState
               icon="history"

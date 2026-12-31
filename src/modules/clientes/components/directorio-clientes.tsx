@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchField } from "@/components/ui/fields";
@@ -8,8 +7,10 @@ import { FilterChips } from "@/components/ui/filter-chips";
 import { ListaProgresiva } from "@/components/ui/lista-progresiva";
 import { PageHeader } from "@/components/ui/page-header";
 import { useCifra } from "@/hooks/use-cifra";
-import { useClientes, useRetardado } from "@/hooks/use-datos";
+import { useClientes } from "@/hooks/use-datos";
+import { useBusqueda, useFiltros } from "@/hooks/use-filtros";
 import { formatoCop } from "@/utils/dinero";
+import { opcion, texto } from "@/utils/filtros-url";
 import { plural } from "@/utils/texto";
 import { ListaPersonas } from "./lista-personas";
 
@@ -19,11 +20,16 @@ const FILTROS = [
   { value: "no", label: "Al día" },
 ] as const;
 
+const CAMPOS = {
+  buscar: texto,
+  saldo: opcion("todas", { todas: "todas", si: "pendiente", no: "al-dia" }),
+};
+
 export function DirectorioClientes() {
   const { abrir } = useCifra();
-  const [busqueda, setBusqueda] = useState("");
-  const [filtro, setFiltro] = useState<(typeof FILTROS)[number]["value"]>("todas");
-  const q = useRetardado(busqueda.trim());
+  const { filtros, cambiar, paginaUrl } = useFiltros(CAMPOS);
+  const { buscar: q, saldo: filtro } = filtros;
+  const [busqueda, setBusqueda] = useBusqueda(q, cambiar);
   const consulta = useClientes({
     q: q || undefined,
     conDeuda: filtro === "todas" ? undefined : filtro,
@@ -50,7 +56,7 @@ export function DirectorioClientes() {
               label="Filtrar personas"
               options={FILTROS}
               value={filtro}
-              onChange={setFiltro}
+              onChange={(saldo) => cambiar({ saldo })}
             />
             <p className="text-sm text-subtle">
               {plural(consulta.total, "persona")} · Deben{" "}
@@ -60,6 +66,7 @@ export function DirectorioClientes() {
         </div>
         <ListaProgresiva
           consulta={consulta}
+          paginaUrl={paginaUrl}
           vacio={
             q || filtro !== "todas" ? (
               <EmptyState

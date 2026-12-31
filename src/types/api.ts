@@ -331,17 +331,22 @@ export interface DatosResponsable extends NuevoResponsable {
  * Los métodos rechazan con un `ErrorCifra` cuyo mensaje se muestra tal cual a la persona.
  * El servidor debe repetir todas las validaciones: las de la interfaz solo son una ayuda.
  */
+/** Las listas admiten una señal para abandonar una lectura que ya no interesa. */
 export interface CifraApi {
   obtenerNegocio(): Promise<Negocio>;
   obtenerResumen(): Promise<ResumenNegocio>;
   /** Del más reciente al más antiguo. */
-  listarListados(filtro: FiltroListados): Promise<Pagina<ListadoConResumen>>;
+  listarListados(filtro: FiltroListados, senal?: AbortSignal): Promise<Pagina<ListadoConResumen>>;
   obtenerListado(id: string): Promise<ListadoConResumen>;
   /** Por nombre. */
-  listarRegistros(listadoId: string, filtro: FiltroRegistros): Promise<Pagina<FilaRegistro>>;
+  listarRegistros(
+    listadoId: string,
+    filtro: FiltroRegistros,
+    senal?: AbortSignal,
+  ): Promise<Pagina<FilaRegistro>>;
   obtenerDetalle(consulta: ConsultaDetalle): Promise<Detalle>;
-  listarPagos(filtro: FiltroPagos): Promise<PaginaPagos>;
-  listarClientes(filtro: FiltroClientes): Promise<PaginaClientes>;
+  listarPagos(filtro: FiltroPagos, senal?: AbortSignal): Promise<PaginaPagos>;
+  listarClientes(filtro: FiltroClientes, senal?: AbortSignal): Promise<PaginaClientes>;
   listarCobradores(): Promise<CuentaCobrador[]>;
   listarTraslados(filtro: Paginacion): Promise<Pagina<Traslado>>;
   /** Sin `registroIds`, todo el dinero de `cobradorId`. */
@@ -349,13 +354,13 @@ export interface CifraApi {
     registroIds?: string[];
     cobradorId?: string;
   }): Promise<DineroCobrador[]>;
-  listarMovimientos(filtro: FiltroMovimientos): Promise<Pagina<Movimiento>>;
+  listarMovimientos(filtro: FiltroMovimientos, senal?: AbortSignal): Promise<Pagina<Movimiento>>;
   /** `desde`: primer día que se detalla (AAAA-MM-DD). */
   obtenerCaja(desde: string): Promise<Caja>;
   /** Interpreta un texto pegado y lo compara con el listado. No guarda nada. */
   revisarImportacion(listadoId: string, texto: string): Promise<RevisionImportacion>;
   /** Solo administradores. */
-  listarAuditoria(filtro: FiltroAuditoria): Promise<Pagina<EntradaAuditoria>>;
+  listarAuditoria(filtro: FiltroAuditoria, senal?: AbortSignal): Promise<Pagina<EntradaAuditoria>>;
 
   crearListado(datos: NuevoListado): Promise<{ id: string }>;
   editarListado(id: string, datos: CambioListado): Promise<void>;

@@ -52,12 +52,13 @@ type Clave = [Grupo, ...unknown[]];
 /** Lista que se lee por partes. `leer` declara el tipo de `pagina`: así se deduce el de las filas. Al cambiar el filtro se conserva lo anterior mientras llega lo nuevo. */
 function usePaginas<T, Extra = unknown>(
   clave: Clave,
-  leer: (pagina: number) => Promise<Pagina<T> & Extra>,
+  leer: (pagina: number, senal: AbortSignal) => Promise<Pagina<T> & Extra>,
   idDe: (fila: NoInfer<T>) => string,
 ) {
   const consulta = useInfiniteQuery({
     queryKey: clave as QueryKey,
-    queryFn: ({ pageParam }) => leer(pageParam),
+    // Al cambiar el filtro, la señal cancela la lectura del anterior.
+    queryFn: ({ pageParam, signal }) => leer(pageParam, signal),
     initialPageParam: 1,
     getNextPageParam: paginaSiguiente,
     placeholderData: keepPreviousData,
@@ -79,7 +80,7 @@ export const useResumen = () => useQuery({ queryKey: ["resumen"], queryFn: api.o
 export const useListados = (filtro: FiltroListados) =>
   usePaginas(
     ["listados", filtro],
-    (pagina: number) => api.listarListados({ ...filtro, pagina }),
+    (pagina: number, senal: AbortSignal) => api.listarListados({ ...filtro, pagina }, senal),
     porId,
   );
 
@@ -94,7 +95,8 @@ export function useRegistros(listadoId: string, filtro: FiltroRegistros) {
   const cobros = useCobros();
   const consulta = usePaginas(
     ["registros", listadoId, filtro],
-    (pagina: number) => api.listarRegistros(listadoId, { ...filtro, pagina }),
+    (pagina: number, senal: AbortSignal) =>
+      api.listarRegistros(listadoId, { ...filtro, pagina }, senal),
     porRegistro,
   );
   const { filas: leidas } = consulta;
@@ -105,28 +107,28 @@ export function useRegistros(listadoId: string, filtro: FiltroRegistros) {
 export const usePagos = (filtro: FiltroPagos) =>
   usePaginas(
     ["pagos", filtro],
-    (pagina: number) => api.listarPagos({ ...filtro, pagina }),
+    (pagina: number, senal: AbortSignal) => api.listarPagos({ ...filtro, pagina }, senal),
     porPago,
   );
 
 export const useClientes = (filtro: FiltroClientes) =>
   usePaginas(
     ["clientes", filtro],
-    (pagina: number) => api.listarClientes({ ...filtro, pagina }),
+    (pagina: number, senal: AbortSignal) => api.listarClientes({ ...filtro, pagina }, senal),
     porCliente,
   );
 
 export const useMovimientos = (filtro: FiltroMovimientos) =>
   usePaginas(
     ["movimientos", filtro],
-    (pagina: number) => api.listarMovimientos({ ...filtro, pagina }),
+    (pagina: number, senal: AbortSignal) => api.listarMovimientos({ ...filtro, pagina }, senal),
     porId,
   );
 
 export const useAuditoria = (filtro: FiltroAuditoria) =>
   usePaginas(
     ["auditoria", filtro],
-    (pagina: number) => api.listarAuditoria({ ...filtro, pagina }),
+    (pagina: number, senal: AbortSignal) => api.listarAuditoria({ ...filtro, pagina }, senal),
     porId,
   );
 
@@ -165,10 +167,10 @@ export function useSugerencias(listadoId: string, nombre: string) {
   const q = useRetardado(nombre.trim(), 250);
   return useQuery({
     queryKey: ["sugerencias", listadoId, q],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const [clientes, enListado] = await Promise.all([
-        api.listarClientes({ q, porPagina: 5 }),
-        api.listarRegistros(listadoId, { q, porPagina: 5 }),
+        api.listarClientes({ q, porPagina: 5 }, signal),
+        api.listarRegistros(listadoId, { q, porPagina: 5 }, signal),
       ]);
       return {
         clientes: clientes.filas.map(({ clienteId, nombre: hallado }) => ({

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/fields";
@@ -9,7 +8,9 @@ import { ListaProgresiva } from "@/components/ui/lista-progresiva";
 import { PageHeader } from "@/components/ui/page-header";
 import { useCifra } from "@/hooks/use-cifra";
 import { useMovimientos } from "@/hooks/use-datos";
+import { useFiltros } from "@/hooks/use-filtros";
 import type { TipoMovimiento } from "@/types/cobros";
+import { opcion } from "@/utils/filtros-url";
 import { plural } from "@/utils/texto";
 import { ListaMovimientos, TIPOS_MOVIMIENTO, type Orden } from "./lista-movimientos";
 
@@ -21,10 +22,16 @@ const FILTROS: { value: TipoMovimiento | "todos"; label: string }[] = [
   })),
 ];
 
+const CAMPOS = {
+  tipo: opcion("todos", { todos: "todos", venta: "ventas", abono: "abonos", gasto: "gastos" }),
+  orden: opcion("fecha", { fecha: "fecha", monto: "monto" }),
+};
+
 export function Movimientos() {
   const { abrir } = useCifra();
-  const [filtro, setFiltro] = useState<TipoMovimiento | "todos">("todos");
-  const [orden, setOrden] = useState<Orden>("fecha");
+  const { filtros, cambiar, paginaUrl } = useFiltros(CAMPOS);
+  const { tipo: filtro, orden } = filtros;
+  const ordenar = (nuevo: Orden) => cambiar({ orden: nuevo });
   const consulta = useMovimientos({ tipo: filtro === "todos" ? undefined : filtro, orden });
 
   return (
@@ -52,12 +59,12 @@ export function Movimientos() {
             label="Tipo de movimiento"
             options={FILTROS}
             value={filtro}
-            onChange={setFiltro}
+            onChange={(tipo) => cambiar({ tipo })}
           />
           <Select
             aria-label="Orden de movimientos"
             value={orden}
-            onChange={(evento) => setOrden(evento.target.value as Orden)}
+            onChange={(evento) => ordenar(evento.target.value as Orden)}
             className="max-w-44 text-sm lg:hidden"
           >
             <option value="fecha">Más recientes</option>
@@ -65,8 +72,12 @@ export function Movimientos() {
           </Select>
           <p className="text-sm font-medium text-subtle">{plural(consulta.total, "movimiento")}</p>
         </div>
-        <ListaProgresiva consulta={consulta} vacio={<ListaMovimientos movimientos={[]} />}>
-          <ListaMovimientos movimientos={consulta.filas} tabla={{ orden, onOrden: setOrden }} />
+        <ListaProgresiva
+          consulta={consulta}
+          paginaUrl={paginaUrl}
+          vacio={<ListaMovimientos movimientos={[]} />}
+        >
+          <ListaMovimientos movimientos={consulta.filas} tabla={{ orden, onOrden: ordenar }} />
         </ListaProgresiva>
       </Card>
     </>

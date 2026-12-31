@@ -14,11 +14,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Progress } from "@/components/ui/progress";
 import { useCobros } from "@/hooks/cobros";
 import { useCifra } from "@/hooks/use-cifra";
-import { useListado, useNegocio, useRegistros, useRetardado } from "@/hooks/use-datos";
+import { useListado, useNegocio, useRegistros } from "@/hooks/use-datos";
+import { useBusqueda, useFiltros } from "@/hooks/use-filtros";
 import type { FilaRegistro, FiltroEstado, FiltroRegistros, ListadoConResumen } from "@/types/api";
 import { formatoCop } from "@/utils/dinero";
 import { codigoDe } from "@/utils/errores";
 import { fechaHora } from "@/utils/fechas";
+import { idConocido, opcion, texto } from "@/utils/filtros-url";
 import { formatoPeso } from "@/utils/peso";
 import { nombreResponsable } from "@/utils/saldos";
 import { plural } from "@/utils/texto";
@@ -35,6 +37,20 @@ const FILTROS: { value: FiltroEstado | "todos"; label: string }[] = [
   { value: "pagado", label: "Pagados" },
   { value: "sin_entregar", label: "Sin entregar" },
 ];
+
+const CAMPOS = {
+  buscar: texto,
+  estado: opcion("todos", {
+    todos: "todos",
+    deben: "deben",
+    pendiente: "pendientes",
+    parcial: "abonaron",
+    pagado: "pagados",
+    sin_entregar: "sin-entregar",
+  }),
+  metodo: texto,
+  recibio: texto,
+};
 
 export function DetalleListado({ listadoId }: { listadoId: string }) {
   const { data: listado, error, refetch } = useListado(listadoId);
@@ -63,15 +79,15 @@ export function DetalleListado({ listadoId }: { listadoId: string }) {
 function Listado({ listado }: { listado: ListadoConResumen }) {
   const { negocio } = useNegocio();
   const { abrir } = useCifra();
-  const [filtro, setFiltro] = useState<FiltroEstado | "todos">("todos");
-  const [busqueda, setBusqueda] = useState("");
-  const [metodoId, setMetodoId] = useState("");
-  const [receptorId, setReceptorId] = useState("");
-  const [masFiltros, setMasFiltros] = useState(false);
+  const { filtros, cambiar, paginaUrl } = useFiltros(CAMPOS);
+  const { buscar: q, estado: filtro } = filtros;
+  const metodoId = idConocido(negocio.metodos, filtros.metodo);
+  const receptorId = idConocido(negocio.responsables, filtros.recibio);
+  const [busqueda, setBusqueda] = useBusqueda(q, cambiar);
+  const [masFiltros, setMasFiltros] = useState(Boolean(metodoId || receptorId));
   /** Personas elegidas. `null` cuando no se está seleccionando. */
   const [seleccion, setSeleccion] = useState<Map<string, FilaRegistro> | null>(null);
 
-  const q = useRetardado(busqueda.trim());
   const criterios: FiltroRegistros = {
     q: q || undefined,
     estado: filtro === "todos" ? undefined : filtro,
@@ -202,7 +218,7 @@ function Listado({ listado }: { listado: ListadoConResumen }) {
                 label="Filtrar personas"
                 options={FILTROS}
                 value={filtro}
-                onChange={setFiltro}
+                onChange={(estado) => cambiar({ estado })}
                 deslizable
               />
               <button
@@ -221,7 +237,7 @@ function Listado({ listado }: { listado: ListadoConResumen }) {
                     aria-label="Método de pago"
                     className="text-sm"
                     value={metodoId}
-                    onChange={(evento) => setMetodoId(evento.target.value)}
+                    onChange={(evento) => cambiar({ metodo: evento.target.value })}
                   >
                     <option value="">Todos los métodos</option>
                     {negocio.metodos.map(({ id, nombre }) => (
@@ -234,7 +250,7 @@ function Listado({ listado }: { listado: ListadoConResumen }) {
                     aria-label="Quién recibió el dinero"
                     className="text-sm"
                     value={receptorId}
-                    onChange={(evento) => setReceptorId(evento.target.value)}
+                    onChange={(evento) => cambiar({ recibio: evento.target.value })}
                   >
                     <option value="">Recibió: todos</option>
                     {negocio.responsables.map(({ id, nombre }) => (
@@ -262,6 +278,7 @@ function Listado({ listado }: { listado: ListadoConResumen }) {
         <div className="border-t border-line">
           <ListaProgresiva
             consulta={personas}
+            paginaUrl={paginaUrl}
             vacio={
               total.personas ? (
                 <EmptyState
@@ -270,12 +287,9 @@ function Listado({ listado }: { listado: ListadoConResumen }) {
                   description="Cambia los filtros o prueba otro nombre."
                 >
                   <Button
-                    onClick={() => {
-                      setBusqueda("");
-                      setFiltro("todos");
-                      setMetodoId("");
-                      setReceptorId("");
-                    }}
+                    onClick={() =>
+                      cambiar({ buscar: "", estado: "todos", metodo: "", recibio: "" })
+                    }
                   >
                     Quitar filtros
                   </Button>

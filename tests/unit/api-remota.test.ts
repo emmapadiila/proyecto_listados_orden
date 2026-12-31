@@ -1,3 +1,4 @@
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiRemota } from "@/cliente/api-remota";
 import { sesionRemota } from "@/cliente/sesion-remota";
@@ -200,6 +201,47 @@ describe("traducción a los endpoints", () => {
   it("muestra el mensaje de la API tal cual, sin repetir el del campo", async () => {
     respuestas = [fallo(400, "datos_invalidos", { titulo: "Mensaje." })];
     await expect(apiRemota.registrarMovimiento(gasto)).rejects.toThrow(/^Mensaje\.$/);
+  });
+});
+
+describe("lecturas que ya no interesan", () => {
+  const nuncaResponde = () =>
+    vi.stubGlobal(
+      "fetch",
+      (_: string, { signal }: RequestInit) =>
+        new Promise((_resolver, rechazar) => {
+          signal!.addEventListener("abort", () => rechazar(signal!.reason));
+        }),
+    );
+
+  it("al cancelar, corta la solicitud y no lo presenta como falta de conexión", async () => {
+    nuncaResponde();
+    const control = new AbortController();
+    const lectura = apiRemota.listarPagos({ q: "kev" }, control.signal).catch((e: unknown) => e);
+    control.abort();
+    const error = await lectura;
+    expect(error).toBe(control.signal.reason);
+    expect(codigoDe(error)).toBeUndefined();
+  });
+
+  it("al cambiar el filtro, TanStack Query cancela la lectura del anterior", async () => {
+    nuncaResponde();
+    const senales: AbortSignal[] = [];
+    const cache = new QueryClient();
+    const opciones = (q: string) => ({
+      queryKey: ["pagos", q],
+      queryFn: ({ signal }: { signal: AbortSignal }) => {
+        senales.push(signal);
+        return apiRemota.listarPagos({ q }, signal);
+      },
+      retry: false,
+    });
+    const lista = new QueryObserver(cache, opciones("kev"));
+    const cerrar = lista.subscribe(() => undefined);
+    lista.setOptions(opciones("kevin"));
+    expect(senales.map(({ aborted }) => aborted)).toEqual([true, false]);
+    cerrar();
+    expect(senales[1]?.aborted).toBe(true);
   });
 });
 
