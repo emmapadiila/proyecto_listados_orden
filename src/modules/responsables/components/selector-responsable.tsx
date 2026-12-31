@@ -21,7 +21,7 @@ export function SelectorResponsable({
   );
   return (
     <Field label={label}>
-      <Select value={value} onChange={(evento) => onValue(evento.target.value)}>
+      <Select name="receptorId" value={value} onChange={(evento) => onValue(evento.target.value)}>
         {opciones.map(({ id, nombre, rol }) => (
           <option key={id} value={id}>
             {nombre} · {rol}

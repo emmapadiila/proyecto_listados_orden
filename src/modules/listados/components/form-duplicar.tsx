@@ -1,7 +1,7 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import { useState } from "react";
-import { FormError } from "@/components/ui/badge";
 import { Button, SubmitButton } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/fields";
 import { api } from "@/config/api";
@@ -28,12 +28,13 @@ export function FormDuplicar({
   const { personas } = listado.resumen;
 
   return (
-    <form
+    <Formulario
+      error={error}
       className="grid gap-3"
       onSubmit={(evento) => {
         evento.preventDefault();
         const revision = revisar(datosDuplicado, { nombre, conPersonas });
-        if (!revision.ok) return setError(revision.mensaje);
+        if (!revision.ok) return setError(revision);
         void enviar(() =>
           ejecutar(() => api.duplicarListado(listado.id, revision.datos), {
             mensaje: "Listado duplicado.",
@@ -49,6 +50,7 @@ export function FormDuplicar({
       </p>
       <Field label="Nombre del listado nuevo">
         <Input
+          name="nombre"
           data-initial
           required
           maxLength={LARGO.listado}
@@ -72,6 +74,6 @@ export function FormDuplicar({
         <Button onClick={cerrar}>Cancelar</Button>
         <SubmitButton pending={pendiente}>Duplicar</SubmitButton>
       </div>
-    </form>
+    </Formulario>
   );
 }

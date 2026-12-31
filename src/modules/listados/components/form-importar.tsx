@@ -1,9 +1,10 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import { useState } from "react";
-import { Badge, FormError, type Tono } from "@/components/ui/badge";
+import { Badge, type Tono } from "@/components/ui/badge";
 import { Button, SubmitButton } from "@/components/ui/button";
-import { CONTROL, Field } from "@/components/ui/fields";
+import { Field, Textarea } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/icon";
 import { api } from "@/config/api";
 import { useCifra } from "@/hooks/use-cifra";
@@ -56,12 +57,13 @@ export function FormImportar({
 
   if (!revision) {
     return (
-      <form
+      <Formulario
+        error={error}
         className="grid gap-3"
         onSubmit={(evento) => {
           evento.preventDefault();
           const pegado = revisar(textoImportacion, { texto });
-          if (!pegado.ok) return setError(pegado.mensaje);
+          if (!pegado.ok) return setError(pegado);
           void comparar();
         }}
       >
@@ -70,13 +72,13 @@ export function FormImportar({
           «lb» para el peso.
         </p>
         <Field label="Texto de WhatsApp">
-          <textarea
+          <Textarea
+            name="texto"
             data-initial
             required
             rows={6}
             value={texto}
             onChange={(evento) => setTexto(evento.target.value)}
-            className={`${CONTROL} py-3`}
             placeholder={"Carlos — $50.000 ✅\nCristian — $41.500 — abonó $11.500\nDito — 2,5 lb"}
           />
         </Field>
@@ -84,7 +86,7 @@ export function FormImportar({
         <SubmitButton icon="eye" pending={pendiente} pendingLabel="Revisando…">
           Vista previa
         </SubmitButton>
-      </form>
+      </Formulario>
     );
   }
 
@@ -93,7 +95,8 @@ export function FormImportar({
   const elegidas = filas.filter((fila) => esImportable(fila) && !excluidas.has(fila.indice));
 
   return (
-    <form
+    <Formulario
+      error={error}
       className="grid gap-3"
       onSubmit={(evento) => {
         evento.preventDefault();
@@ -108,7 +111,7 @@ export function FormImportar({
             metodo: metodo ?? sinMetodo,
           })),
         });
-        if (!datos.ok) return setError(datos.mensaje);
+        if (!datos.ok) return setError(datos);
         void enviar(() =>
           ejecutar(() => api.importarPersonas(listado.id, datos.datos), {
             mensaje: "Importación guardada.",
@@ -198,6 +201,6 @@ export function FormImportar({
       <SubmitButton pending={pendiente} disabled={!elegidas.length}>
         Guardar {plural(elegidas.length, "registro")}
       </SubmitButton>
-    </form>
+    </Formulario>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { rutaListado } from "@/components/navigation/rutas";
-import { Badge, FormError } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button, SubmitButton } from "@/components/ui/button";
 import { ErrorLectura, EsqueletoFilas } from "@/components/ui/lista-progresiva";
 import { Modal } from "@/components/ui/modal";
@@ -390,7 +391,8 @@ function Reiniciar() {
   const { ejecutar, cerrar } = useCifra();
   const { error, pendiente, enviar } = useEnvio();
   return (
-    <form
+    <Formulario
+      error={error}
       className="grid gap-3"
       onSubmit={(evento) => {
         evento.preventDefault();
@@ -416,6 +418,6 @@ function Reiniciar() {
         </Button>
         <SubmitButton pending={pendiente}>Restaurar</SubmitButton>
       </div>
-    </form>
+    </Formulario>
   );
 }

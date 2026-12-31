@@ -1,7 +1,7 @@
 "use client";
 
+import { type Fallo, FormError, Formulario } from "@/components/ui/formulario";
 import { useState } from "react";
-import { FormError } from "@/components/ui/badge";
 import { Button, SubmitButton } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/fields";
 import { api } from "@/config/api";
@@ -25,14 +25,15 @@ function FormNombre({
   ejemplo: string;
   nota?: string;
   maximo: number;
-  /** Revisa y guarda. Devuelve el mensaje de error, si lo hay. */
-  guardar: (nombre: string) => Promise<string | undefined>;
+  /** Revisa y guarda. Devuelve el fallo, si lo hay. */
+  guardar: (nombre: string) => Promise<Fallo | undefined>;
 }) {
   const { cerrar } = useCifra();
   const { error, pendiente, enviar } = useEnvio();
   const [nombre, setNombre] = useState(inicial);
   return (
-    <form
+    <Formulario
+      error={error}
       className="grid gap-3"
       onSubmit={(evento) => {
         evento.preventDefault();
@@ -41,6 +42,7 @@ function FormNombre({
     >
       <Field label="Nombre">
         <Input
+          name="nombre"
           data-initial
           required
           maxLength={maximo}
@@ -56,7 +58,7 @@ function FormNombre({
         <Button onClick={cerrar}>Cancelar</Button>
         <SubmitButton pending={pendiente}>Guardar</SubmitButton>
       </div>
-    </form>
+    </Formulario>
   );
 }
 
@@ -75,7 +77,7 @@ export function FormCategoria({
       maximo={LARGO.categoria}
       guardar={async (nombre) => {
         const revision = revisar(datosCategoria, { nombre });
-        if (!revision.ok) return revision.mensaje;
+        if (!revision.ok) return revision;
         return ejecutar(() => api.guardarCategoria({ id: categoria?.id, ...revision.datos }), {
           mensaje: "Categoría guardada.",
           cambio: "negocio",
@@ -96,7 +98,7 @@ export function FormMetodo({ metodo, onGuardado }: { metodo?: Metodo; onGuardado
       maximo={LARGO.metodo}
       guardar={async (nombre) => {
         const revision = revisar(datosMetodo, { nombre, activo: metodo?.activo });
-        if (!revision.ok) return revision.mensaje;
+        if (!revision.ok) return revision;
         return ejecutar(() => api.guardarMetodo({ id: metodo?.id, ...revision.datos }), {
           mensaje: "Método de pago guardado.",
           cambio: "negocio",
@@ -117,7 +119,8 @@ export function EliminarCategoria({
   const { ejecutar, cerrar } = useCifra();
   const { error, pendiente, enviar } = useEnvio();
   return (
-    <form
+    <Formulario
+      error={error}
       className="grid gap-3"
       onSubmit={(evento) => {
         evento.preventDefault();
@@ -143,6 +146,6 @@ export function EliminarCategoria({
           Eliminar
         </SubmitButton>
       </div>
-    </form>
+    </Formulario>
   );
 }

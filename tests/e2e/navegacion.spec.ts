@@ -63,7 +63,7 @@ test("«Atrás» cierra la ventana abierta", async ({ page }) => {
   await page.goto("/listados");
   await page.getByRole("link", { name: "Panel", exact: true }).click();
   await expect(page).toHaveURL(/\/panel$/);
-  await boton(page, /Buscar personas/).click();
+  await boton(page, /Buscar en Cifra/).click();
   await expect(ventana(page)).toBeVisible();
   await page.goBack();
   await expect(ventana(page)).toBeHidden();

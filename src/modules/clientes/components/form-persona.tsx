@@ -1,7 +1,8 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import { useRef, useState } from "react";
-import { FormError, Notice } from "@/components/ui/badge";
+import { Notice } from "@/components/ui/badge";
 import { Button, IconButton, SubmitButton } from "@/components/ui/button";
 import { Field, Input, MoneyInput } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/icon";
@@ -134,7 +135,7 @@ export function FormPersona({
     if (!revision.ok) {
       const linea = /^productos\.(\d+)/.exec(Object.keys(revision.campos)[0] ?? "")?.[1];
       const cual = linea && lineas.length > 1 ? `Línea ${Number(linea) + 1}: ` : "";
-      return setError(cual + revision.mensaje);
+      return setError({ ...revision, mensaje: cual + revision.mensaje });
     }
     const guardado = await enviar(() =>
       ejecutar(
@@ -169,7 +170,7 @@ export function FormPersona({
   }
 
   return (
-    <form onSubmit={guardar} className="grid gap-3">
+    <Formulario error={error} onSubmit={guardar} className="grid gap-3">
       {guardadas.length > 0 && (
         <Notice tone="ok" role="status">
           <strong>{guardadas.at(-1)}</strong> se guardó en el listado
@@ -179,6 +180,7 @@ export function FormPersona({
       <Field label="Nombre de la persona">
         <Input
           ref={campoNombre}
+          name="nombre"
           data-initial
           required
           maxLength={LARGO.persona}
@@ -240,6 +242,7 @@ export function FormPersona({
             )}
             <Field label="Concepto (opcional)">
               <Input
+                name={`productos.${indice}.concepto`}
                 maxLength={LARGO.concepto}
                 value={linea.concepto}
                 onChange={(evento) => actualizar({ concepto: evento.target.value })}
@@ -256,6 +259,7 @@ export function FormPersona({
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Libras (lb)">
                     <Input
+                      name={`productos.${indice}.pesoOz`}
                       inputMode="decimal"
                       maxLength={12}
                       value={linea.libras}
@@ -285,6 +289,7 @@ export function FormPersona({
             {(listado.precio && listado.unidad === "unidad") || linea.unidades ? (
               <Field label="Cantidad de unidades (opcional)">
                 <Input
+                  name={`productos.${indice}.cantidad`}
                   inputMode="decimal"
                   maxLength={10}
                   value={linea.unidades}
@@ -295,6 +300,7 @@ export function FormPersona({
             ) : null}
             <Field label={esPrestamo ? "Valor prestado" : "Valor de la compra"}>
               <MoneyInput
+                name={`productos.${indice}.monto`}
                 required={!automatico}
                 readOnly={automatico}
                 className="read-only:bg-rosewash/60"
@@ -339,6 +345,7 @@ export function FormPersona({
       {esPrestamo && (
         <Field label="Fecha de devolución (opcional)">
           <Input
+            name="fechaDevolucion"
             type="date"
             min="2000-01-01"
             max="2099-12-31"
@@ -360,6 +367,6 @@ export function FormPersona({
           </Button>
         )}
       </div>
-    </form>
+    </Formulario>
   );
 }

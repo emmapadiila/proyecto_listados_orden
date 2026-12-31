@@ -1,6 +1,6 @@
 "use client";
 
-import { FormError } from "@/components/ui/badge";
+import { FormError } from "@/components/ui/formulario";
 import { Button } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/fields";
 import { sesion as sesionApi } from "@/config/api";

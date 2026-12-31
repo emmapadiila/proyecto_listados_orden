@@ -1,7 +1,8 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import { useState } from "react";
-import { FormError, Notice } from "@/components/ui/badge";
+import { Notice } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/fields";
 import { api } from "@/config/api";
@@ -30,7 +31,8 @@ export function FormResponsable({
   const [activo, setActivo] = useState(responsable ? estaActivo(responsable) : true);
 
   return (
-    <form
+    <Formulario
+      error={error}
       className="grid gap-3"
       onSubmit={(evento) => {
         evento.preventDefault();
@@ -39,7 +41,7 @@ export function FormResponsable({
           rol,
           correo: correo.trim() || undefined,
         });
-        if (!revision.ok) return setError(revision.mensaje);
+        if (!revision.ok) return setError(revision);
         void enviar(() =>
           ejecutar(
             () =>
@@ -55,6 +57,7 @@ export function FormResponsable({
     >
       <Field label="Nombre">
         <Input
+          name="nombre"
           data-initial
           required
           maxLength={LARGO.responsable}
@@ -64,13 +67,14 @@ export function FormResponsable({
         />
       </Field>
       <Field label="Rol">
-        <Select value={rol} onChange={(evento) => setRol(evento.target.value as Rol)}>
+        <Select name="rol" value={rol} onChange={(evento) => setRol(evento.target.value as Rol)}>
           <option>Administrador</option>
           <option>Cobrador</option>
         </Select>
       </Field>
       <Field label="Correo (opcional)">
         <Input
+          name="correo"
           type="email"
           maxLength={LARGO.correo}
           autoComplete="off"
@@ -105,6 +109,6 @@ export function FormResponsable({
       )}
       <FormError error={error} />
       <SubmitButton pending={pendiente}>Guardar responsable</SubmitButton>
-    </form>
+    </Formulario>
   );
 }

@@ -1,12 +1,13 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import Link from "next/link";
 import { useState } from "react";
-import { FormError, Notice } from "@/components/ui/badge";
+import { Notice } from "@/components/ui/badge";
 import { Button, IconButton, SubmitButton } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CONTROL, Field, Input, MoneyInput, Select } from "@/components/ui/fields";
+import { Field, Input, MoneyInput, Select, Textarea } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { api } from "@/config/api";
@@ -90,7 +91,7 @@ function Preferencias() {
       metodoPredeterminadoId: metodoElegido || null,
       notaCobro: nota.trim() || null,
     });
-    if (!revision.ok) return setError(revision.mensaje);
+    if (!revision.ok) return setError(revision);
     void enviar(() =>
       ejecutar(() => api.configurarNegocio(revision.datos), {
         mensaje: "Configuración guardada.",
@@ -101,10 +102,11 @@ function Preferencias() {
 
   return (
     <Card className="p-4 sm:p-5">
-      <form onSubmit={guardar} className="grid gap-4">
+      <Formulario error={error} onSubmit={guardar} className="grid gap-4">
         <CardTitle title="Negocio" description="Se aplica a todas las personas que lo usan" />
         <Field label="Nombre del negocio">
           <Input
+            name="nombre"
             required
             maxLength={LARGO.negocio}
             value={nombre}
@@ -112,7 +114,11 @@ function Preferencias() {
           />
         </Field>
         <Field label="Moneda">
-          <Select value={moneda} onChange={(evento) => setMoneda(evento.target.value as Moneda)}>
+          <Select
+            name="moneda"
+            value={moneda}
+            onChange={(evento) => setMoneda(evento.target.value as Moneda)}
+          >
             {Object.entries(MONEDAS).map(([codigo, detalle]) => (
               <option key={codigo} value={codigo}>
                 {codigo} · {detalle}
@@ -126,13 +132,22 @@ function Preferencias() {
           </Notice>
         )}
         <Field label="Precio por libra (opcional)">
-          <MoneyInput value={precio} onValue={setPrecio} placeholder="Ej. 12.500" />
+          <MoneyInput
+            name="precioLibra"
+            value={precio}
+            onValue={setPrecio}
+            placeholder="Ej. 12.500"
+          />
         </Field>
         <p className="-mt-2 text-sm text-subtle">
           Se propone al crear un listado de ventas. Puedes cambiarlo en cada uno.
         </p>
         <Field label="Método de pago preferido">
-          <Select value={metodoElegido} onChange={(evento) => setMetodoId(evento.target.value)}>
+          <Select
+            name="metodoPredeterminadoId"
+            value={metodoElegido}
+            onChange={(evento) => setMetodoId(evento.target.value)}
+          >
             <option value="">El último que se usó</option>
             {metodos.map(({ id, nombre: metodo }) => (
               <option key={id} value={id}>
@@ -142,18 +157,18 @@ function Preferencias() {
           </Select>
         </Field>
         <Field label="Nota de los mensajes de cobro (opcional)">
-          <textarea
+          <Textarea
+            name="notaCobro"
             rows={3}
             maxLength={LARGO.nota}
             value={nota}
             onChange={(evento) => setNota(evento.target.value)}
             placeholder="Ej. Puedes pagar por Nequi al 300 000 0000"
-            className={`${CONTROL} py-3`}
           />
         </Field>
         <FormError error={error} />
         <SubmitButton pending={pendiente}>Guardar configuración</SubmitButton>
-      </form>
+      </Formulario>
     </Card>
   );
 }

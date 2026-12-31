@@ -1,7 +1,7 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import { useState } from "react";
-import { FormError } from "@/components/ui/badge";
 import { Button, SubmitButton } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/fields";
 import { api } from "@/config/api";
@@ -47,12 +47,13 @@ export function FormAnular({
   const [motivo, setMotivo] = useState("");
   const { explicacion, aviso, cambio } = TEXTOS[que];
   return (
-    <form
+    <Formulario
+      error={error}
       className="grid gap-3"
       onSubmit={(evento) => {
         evento.preventDefault();
         const revision = revisar(esquemaMotivo, { motivo });
-        if (!revision.ok) return setError(revision.mensaje);
+        if (!revision.ok) return setError(revision);
         void enviar(() =>
           ejecutar(() => api.anular(que, id, revision.datos.motivo), {
             mensaje: aviso,
@@ -66,6 +67,7 @@ export function FormAnular({
       <p className="text-sm text-subtle">{explicacion} Esta acción no se puede deshacer.</p>
       <Field label="Motivo">
         <Input
+          name="motivo"
           data-initial
           required
           maxLength={LARGO.motivo}
@@ -79,6 +81,6 @@ export function FormAnular({
         <Button onClick={cerrar}>Cancelar</Button>
         <SubmitButton pending={pendiente}>Anular</SubmitButton>
       </div>
-    </form>
+    </Formulario>
   );
 }

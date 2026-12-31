@@ -109,28 +109,28 @@ function Saldo({ caja, moneda }: { caja?: Caja; moneda: string }) {
         </strong>
         <span className="text-sm font-bold text-subtle">{moneda}</span>
       </p>
-      <dl className="mt-5 grid grid-cols-2 gap-2 border-t border-[#c98fa6]/50 pt-3 sm:gap-5 sm:pt-4">
+      <ul className="mt-5 grid grid-cols-2 gap-2 border-t border-[#c98fa6]/50 pt-3 sm:gap-5 sm:pt-4">
         {(
           [
             ["Ingresos", caja?.ingresos, "up", "bg-paper/80"],
             ["Egresos", caja?.gastos, "down", "bg-butter"],
           ] as const
         ).map(([etiqueta, monto, icono, fondo]) => (
-          <div key={etiqueta} className="flex min-w-0 items-center gap-2.5">
+          <li key={etiqueta} className="flex min-w-0 items-center gap-2.5">
             <span
               className={`grid size-8 shrink-0 place-items-center rounded-lg text-berry sm:size-9 ${fondo}`}
             >
               <Icon name={icono} size={16} />
             </span>
             <div className="min-w-0">
-              <dt className="text-sm font-medium text-subtle">{etiqueta}</dt>
-              <dd className="text-sm font-extrabold tracking-tight break-words sm:text-lg">
+              <p className="text-sm font-medium text-subtle">{etiqueta}</p>
+              <p className="text-sm font-extrabold tracking-tight break-words sm:text-lg">
                 {oculto ? "••••" : cifra(monto)}
-              </dd>
+              </p>
             </div>
-          </div>
+          </li>
         ))}
-      </dl>
+      </ul>
     </section>
   );
 }

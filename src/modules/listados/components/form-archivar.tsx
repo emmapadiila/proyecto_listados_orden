@@ -1,6 +1,6 @@
 "use client";
 
-import { FormError } from "@/components/ui/badge";
+import { FormError, Formulario } from "@/components/ui/formulario";
 import { Button, SubmitButton } from "@/components/ui/button";
 import { api } from "@/config/api";
 import { useCifra } from "@/hooks/use-cifra";
@@ -18,7 +18,8 @@ export function FormArchivar({
   const { error, pendiente, enviar } = useEnvio();
   const archivar = !listado.archivadoEn;
   return (
-    <form
+    <Formulario
+      error={error}
       className="grid gap-3"
       onSubmit={(evento) => {
         evento.preventDefault();
@@ -52,6 +53,6 @@ export function FormArchivar({
         </Button>
         <SubmitButton pending={pendiente}>{archivar ? "Archivar" : "Restaurar"}</SubmitButton>
       </div>
-    </form>
+    </Formulario>
   );
 }

@@ -2,10 +2,11 @@
 
 import type { ComponentProps, ReactNode } from "react";
 import { formatoCop, leerCop } from "@/utils/dinero";
+import { useCampo } from "./formulario";
 import { Icon } from "./icon";
 
 export const CONTROL =
-  "min-h-11 w-full min-w-0 rounded-[14px] border border-line bg-paper px-3 text-base font-semibold text-ink transition-colors placeholder:font-medium placeholder:text-subtle/60 focus:border-berry/50";
+  "min-h-11 w-full min-w-0 rounded-[14px] border border-line bg-paper px-3 text-base font-semibold text-ink transition-colors placeholder:font-medium placeholder:text-subtle/85 focus:border-berry/50 aria-invalid:border-danger";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -17,11 +18,15 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 }
 
 export function Input({ className = "", ...props }: ComponentProps<"input">) {
-  return <input className={`${CONTROL} ${className}`} {...props} />;
+  return <input className={`${CONTROL} ${className}`} {...useCampo(props.name)} {...props} />;
 }
 
 export function Select({ className = "", ...props }: ComponentProps<"select">) {
-  return <select className={`${CONTROL} ${className}`} {...props} />;
+  return <select className={`${CONTROL} ${className}`} {...useCampo(props.name)} {...props} />;
+}
+
+export function Textarea(props: ComponentProps<"textarea">) {
+  return <textarea className={`${CONTROL} py-3`} {...useCampo(props.name)} {...props} />;
 }
 
 interface MoneyProps extends Omit<ComponentProps<"input">, "value" | "onChange"> {
@@ -42,6 +47,7 @@ export function MoneyInput({ value, onValue, className = "", ...props }: MoneyPr
         const monto = leerCop(value);
         if (monto) onValue(formatoCop(monto));
       }}
+      {...useCampo(props.name)}
       {...props}
     />
   );
@@ -59,7 +65,7 @@ export function SearchField({
   label: string;
 }) {
   return (
-    <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-[14px] border border-line bg-paper pl-3 text-subtle transition-colors focus-within:border-berry/50">
+    <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-[14px] border border-line bg-paper pl-3 text-subtle transition-colors focus-within:border-berry/50 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-berry">
       <span className="text-berry">
         <Icon name="search" size={18} />
       </span>

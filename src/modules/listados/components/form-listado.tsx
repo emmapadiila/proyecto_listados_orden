@@ -1,7 +1,8 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import { useState } from "react";
-import { FormError, Notice } from "@/components/ui/badge";
+import { Notice } from "@/components/ui/badge";
 import { Button, SubmitButton } from "@/components/ui/button";
 import { Field, Input, MoneyInput, Select } from "@/components/ui/fields";
 import { api } from "@/config/api";
@@ -53,7 +54,7 @@ export function FormListado({
         precio: valor ?? null,
         categoriaId: categoriaId || null,
       });
-      if (!cambio.ok) return setError(cambio.mensaje);
+      if (!cambio.ok) return setError(cambio);
       guardarlo = () => api.editarListado(listado.id, cambio.datos).then(() => listado);
     } else {
       const nuevo = revisar(nuevoListado, {
@@ -62,7 +63,7 @@ export function FormListado({
         precio: valor,
         categoriaId: categoriaId || undefined,
       });
-      if (!nuevo.ok) return setError(nuevo.mensaje);
+      if (!nuevo.ok) return setError(nuevo);
       guardarlo = () => api.crearListado(nuevo.datos);
     }
     void enviar(() =>
@@ -75,7 +76,7 @@ export function FormListado({
   }
 
   return (
-    <form onSubmit={guardar} className="grid gap-3">
+    <Formulario error={error} onSubmit={guardar} className="grid gap-3">
       {!listado && (
         <div role="group" aria-label="Tipo de listado" className="grid grid-cols-2 gap-2">
           {CLASES.map((opcion) => (
@@ -92,6 +93,7 @@ export function FormListado({
       )}
       <Field label="Nombre">
         <Input
+          name="nombre"
           data-initial
           required
           maxLength={LARGO.listado}
@@ -103,10 +105,11 @@ export function FormListado({
       {clase === "venta" && (
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,.75fr)] gap-2">
           <Field label="Precio (opcional)">
-            <MoneyInput value={precio} onValue={setPrecio} placeholder="Ej. 12.500" />
+            <MoneyInput name="precio" value={precio} onValue={setPrecio} placeholder="Ej. 12.500" />
           </Field>
           <Field label="Precio por">
             <Select
+              name="unidad"
               value={unidad}
               onChange={(evento) => {
                 setUnidad(evento.target.value as UnidadPrecio);
@@ -122,7 +125,11 @@ export function FormListado({
       )}
       {negocio.categorias.length > 0 && (
         <Field label="Categoría (opcional)">
-          <Select value={categoriaId} onChange={(evento) => setCategoriaId(evento.target.value)}>
+          <Select
+            name="categoriaId"
+            value={categoriaId}
+            onChange={(evento) => setCategoriaId(evento.target.value)}
+          >
             <option value="">Sin categoría</option>
             {negocio.categorias.map(({ id, nombre: categoria }) => (
               <option key={id} value={id}>
@@ -142,6 +149,6 @@ export function FormListado({
       <SubmitButton pending={pendiente}>
         {listado ? "Guardar cambios" : "Crear y abrir listado"}
       </SubmitButton>
-    </form>
+    </Formulario>
   );
 }

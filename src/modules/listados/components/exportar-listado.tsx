@@ -1,7 +1,7 @@
 "use client";
 
+import { FormError } from "@/components/ui/formulario";
 import { useState } from "react";
-import { FormError } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { api } from "@/config/api";
 import { useCifra } from "@/hooks/use-cifra";

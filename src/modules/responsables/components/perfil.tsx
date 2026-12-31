@@ -1,9 +1,10 @@
 "use client";
 
+import { FormError } from "@/components/ui/formulario";
 import Link from "next/link";
 import { AccesosCobros } from "@/components/shared/accesos-cobros";
 import { Avatar } from "@/components/ui/avatar";
-import { Badge, FormError } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";

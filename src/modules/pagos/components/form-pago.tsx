@@ -1,7 +1,7 @@
 "use client";
 
+import { type Fallo, FormError, Formulario, GrupoOpciones } from "@/components/ui/formulario";
 import { useRef, useState } from "react";
-import { FormError } from "@/components/ui/badge";
 import { Button, SubmitButton } from "@/components/ui/button";
 import { Field, Input, MoneyInput } from "@/components/ui/fields";
 import { useCifra } from "@/hooks/use-cifra";
@@ -40,7 +40,7 @@ export function FormPago({
 }) {
   const { negocio, activo } = useNegocio();
   const { cobrar } = useCifra();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Fallo>();
   const enviado = useRef(false);
   const metodos = metodosActivos(negocio).map(({ nombre }) => nombre);
   const [metodo, setMetodo] = useState<MetodoPago | undefined>(
@@ -65,7 +65,7 @@ export function FormPago({
       receptorId,
       fecha: anterior ? aInstante(fecha) : undefined,
     });
-    if (!revision.ok) return setError(revision.mensaje);
+    if (!revision.ok) return setError(revision);
     // Un doble toque no cobra dos veces.
     if (enviado.current) return;
     enviado.current = true;
@@ -76,7 +76,7 @@ export function FormPago({
   }
 
   return (
-    <form onSubmit={guardar} className="grid gap-3">
+    <Formulario error={error} onSubmit={guardar} className="grid gap-3">
       <p className="rounded-xl bg-canvas p-3 text-sm">
         Saldo pendiente: <strong>{formatoCop(saldo)}</strong>
         {!pagaTodo && monto !== undefined && monto > 0 && monto <= saldo && (
@@ -86,6 +86,7 @@ export function FormPago({
       {modo !== "completo" && (
         <Field label={modo === "cobrar" ? "Cuánto pagó" : "Monto del abono"}>
           <MoneyInput
+            name="monto"
             data-initial
             required
             className="min-h-14 text-xl font-extrabold"
@@ -102,24 +103,21 @@ export function FormPago({
           />
         </Field>
       )}
-      <fieldset className="min-w-0">
-        <legend className="mb-1.5 text-sm font-bold">Método de pago</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {metodos.map((opcion) => (
-            <Button
-              key={opcion}
-              className="max-w-full break-words"
-              aria-pressed={metodo === opcion}
-              onClick={() => {
-                setMetodo(opcion);
-                setError(undefined);
-              }}
-            >
-              {opcion}
-            </Button>
-          ))}
-        </div>
-      </fieldset>
+      <GrupoOpciones name="metodo" titulo="Método de pago">
+        {metodos.map((opcion) => (
+          <Button
+            key={opcion}
+            className="max-w-full break-words"
+            aria-pressed={metodo === opcion}
+            onClick={() => {
+              setMetodo(opcion);
+              setError(undefined);
+            }}
+          >
+            {opcion}
+          </Button>
+        ))}
+      </GrupoOpciones>
       {esAdministrador(activo) && (
         <SelectorResponsable
           label="Quién recibió el dinero"
@@ -144,6 +142,7 @@ export function FormPago({
       {anterior && (
         <Field label="Fecha y hora del pago">
           <Input
+            name="fecha"
             type="datetime-local"
             required
             max={ahoraLocal()}
@@ -160,6 +159,6 @@ export function FormPago({
             ? `Cobrar ${formatoCop(saldo)}`
             : "Guardar abono"}
       </SubmitButton>
-    </form>
+    </Formulario>
   );
 }

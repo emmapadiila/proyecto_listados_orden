@@ -1,9 +1,10 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { z } from "zod";
-import { FormError, Notice } from "@/components/ui/badge";
+import { Notice } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/fields";
 import { ES_DEMO, sesion } from "@/config/api";
@@ -15,10 +16,24 @@ import { revisar } from "@/validations/revisar";
 import { cambioClave, ingreso, recuperacion, registro } from "../validations/esquemas";
 import { rutaSegura } from "../validations/ruta-segura";
 
+class ErrorDeCampo extends Error {
+  constructor(
+    readonly mensaje: string,
+    readonly campos: Record<string, string>,
+  ) {
+    super(mensaje);
+  }
+}
+
+function exigirIguales(clave: string, repetida: string) {
+  const mensaje = "Las contraseñas no coinciden.";
+  if (clave !== repetida) throw new ErrorDeCampo(mensaje, { repetida: mensaje });
+}
+
 /** Revisa con el mismo esquema que la API. El error lo muestra `useCuenta`. */
 function exigir<T>(esquema: z.ZodType<T>, datos: unknown): T {
   const revision = revisar(esquema, datos);
-  if (!revision.ok) throw new Error(revision.mensaje);
+  if (!revision.ok) throw new ErrorDeCampo(revision.mensaje, revision.campos);
   return revision.datos;
 }
 
@@ -38,7 +53,7 @@ function useCuenta(operacion: () => Promise<string | void>) {
         try {
           setMensaje((await operacion()) ?? undefined);
         } catch (fallo) {
-          return mensajeDe(fallo);
+          return fallo instanceof ErrorDeCampo ? fallo : mensajeDe(fallo);
         }
       });
     },
@@ -83,6 +98,7 @@ function CampoCorreo({ value, onValue }: { value: string; onValue: (texto: strin
   return (
     <Field label="Correo">
       <Input
+        name="correo"
         type="email"
         required
         maxLength={LARGO.correo}
@@ -100,15 +116,18 @@ function CampoClave({
   onValue,
   nueva = false,
   label = "Contraseña",
+  name = "clave",
 }: {
   value: string;
   onValue: (texto: string) => void;
   nueva?: boolean;
   label?: string;
+  name?: string;
 }) {
   return (
     <Field label={label}>
       <Input
+        name={name}
         type="password"
         required
         minLength={nueva ? CLAVE_MINIMA : undefined}
@@ -147,14 +166,14 @@ export function FormIngreso({
           pide un enlace nuevo.
         </Notice>
       )}
-      <form onSubmit={onSubmit} className="grid gap-3">
+      <Formulario error={error} onSubmit={onSubmit} className="grid gap-3">
         <CampoCorreo value={correo} onValue={setCorreo} />
         <CampoClave value={clave} onValue={setClave} />
         <FormError error={error} />
         <SubmitButton pending={pendiente} pendingLabel="Entrando…" icon="arrow">
           Entrar
         </SubmitButton>
-      </form>
+      </Formulario>
       <div className="flex flex-wrap justify-between gap-x-4 border-t border-line pt-2">
         <Enlace href="/recuperar">Olvidé mi contraseña</Enlace>
         <Enlace href="/registro">Crear una cuenta</Enlace>
@@ -169,7 +188,7 @@ export function FormRegistro() {
   const [repetida, setRepetida] = useState("");
   const { error, pendiente, mensaje, onSubmit } = useCuenta(async () => {
     const cuenta = exigir(registro, { correo, clave });
-    if (clave !== repetida) throw new Error("Las contraseñas no coinciden.");
+    exigirIguales(clave, repetida);
     return sesion.registrar(cuenta);
   });
   return (
@@ -183,15 +202,21 @@ export function FormRegistro() {
           {mensaje}
         </Notice>
       ) : (
-        <form onSubmit={onSubmit} className="grid gap-3">
+        <Formulario error={error} onSubmit={onSubmit} className="grid gap-3">
           <CampoCorreo value={correo} onValue={setCorreo} />
           <CampoClave value={clave} onValue={setClave} nueva />
-          <CampoClave value={repetida} onValue={setRepetida} nueva label="Repite la contraseña" />
+          <CampoClave
+            value={repetida}
+            onValue={setRepetida}
+            nueva
+            label="Repite la contraseña"
+            name="repetida"
+          />
           <FormError error={error} />
           <SubmitButton pending={pendiente} pendingLabel="Creando…">
             Crear cuenta
           </SubmitButton>
-        </form>
+        </Formulario>
       )}
       <div className="border-t border-line pt-2">
         <Enlace href="/ingresar">Ya tengo una cuenta</Enlace>
@@ -216,13 +241,13 @@ export function FormRecuperar() {
           {mensaje}
         </Notice>
       ) : (
-        <form onSubmit={onSubmit} className="grid gap-3">
+        <Formulario error={error} onSubmit={onSubmit} className="grid gap-3">
           <CampoCorreo value={correo} onValue={setCorreo} />
           <FormError error={error} />
           <SubmitButton pending={pendiente} pendingLabel="Enviando…">
             Enviar enlace
           </SubmitButton>
-        </form>
+        </Formulario>
       )}
       <div className="border-t border-line pt-2">
         <Enlace href="/ingresar">Volver a iniciar sesión</Enlace>
@@ -236,7 +261,7 @@ export function FormNuevaClave() {
   const [repetida, setRepetida] = useState("");
   const { error, pendiente, onSubmit } = useCuenta(async () => {
     const nueva = exigir(cambioClave, { clave });
-    if (clave !== repetida) throw new Error("Las contraseñas no coinciden.");
+    exigirIguales(clave, repetida);
     await sesion.cambiarClave(nueva.clave);
     entrar("/listados");
   });
@@ -246,12 +271,18 @@ export function FormNuevaClave() {
       descripcion="Elige la contraseña con la que entrarás desde ahora."
       demo="No se cambia ninguna contraseña."
     >
-      <form onSubmit={onSubmit} className="grid gap-3">
+      <Formulario error={error} onSubmit={onSubmit} className="grid gap-3">
         <CampoClave value={clave} onValue={setClave} nueva label="Contraseña nueva" />
-        <CampoClave value={repetida} onValue={setRepetida} nueva label="Repite la contraseña" />
+        <CampoClave
+          value={repetida}
+          onValue={setRepetida}
+          nueva
+          label="Repite la contraseña"
+          name="repetida"
+        />
         <FormError error={error} />
         <SubmitButton pending={pendiente}>Guardar contraseña</SubmitButton>
-      </form>
+      </Formulario>
     </Tarjeta>
   );
 }
@@ -273,9 +304,10 @@ export function FormNegocio() {
       descripcion="Aquí vivirán tus listados y tu equipo. Tú serás su administrador."
       demo="Al continuar se reemplazan los datos de ejemplo de este navegador. Puedes restaurarlos en «Más»."
     >
-      <form onSubmit={onSubmit} className="grid gap-3">
+      <Formulario error={error} onSubmit={onSubmit} className="grid gap-3">
         <Field label="Nombre del negocio">
           <Input
+            name="nombre"
             required
             maxLength={LARGO.negocio}
             value={nombre}
@@ -285,6 +317,7 @@ export function FormNegocio() {
         </Field>
         <Field label="Tu nombre">
           <Input
+            name="responsable"
             required
             maxLength={LARGO.responsable}
             autoComplete="name"
@@ -297,8 +330,12 @@ export function FormNegocio() {
         <SubmitButton pending={pendiente} pendingLabel="Creando…">
           Crear negocio
         </SubmitButton>
-      </form>
-      <form onSubmit={salida.onSubmit} className="border-t border-line pt-2">
+      </Formulario>
+      <Formulario
+        error={salida.error}
+        onSubmit={salida.onSubmit}
+        className="border-t border-line pt-2"
+      >
         <p className="text-sm text-subtle">
           ¿Te invitaron a uno? Pide a su administrador que añada tu correo y vuelve a entrar.
         </p>
@@ -306,7 +343,7 @@ export function FormNegocio() {
         <button type="submit" className="min-h-11 text-sm font-extrabold text-berry">
           Cerrar sesión
         </button>
-      </form>
+      </Formulario>
     </Tarjeta>
   );
 }

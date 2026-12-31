@@ -1,7 +1,8 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import { useState } from "react";
-import { FormError, Notice } from "@/components/ui/badge";
+import { Notice } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/ui/button";
 import { Field, Input, MoneyInput, Select } from "@/components/ui/fields";
 import { api } from "@/config/api";
@@ -61,11 +62,11 @@ export function FormCorregirPago({
   function guardar(evento: React.FormEvent) {
     evento.preventDefault();
     const escrito = revisar(montoOCero, interpretarCop(valor));
-    if (!escrito.ok) return setError(escrito.mensaje);
+    if (!escrito.ok) return setError({ ...escrito, campos: { monto: escrito.mensaje } });
     // Se pide el valor correcto y se guarda la diferencia.
     const monto = tipo === "pago" ? escrito.datos - pago.monto : 0 - escrito.datos;
     const revision = revisar(datosAjuste, { tipo, monto, motivo });
-    if (!revision.ok) return setError(revision.mensaje);
+    if (!revision.ok) return setError(revision);
     void enviar(() =>
       ejecutar(() => api.ajustarPago(pago.id, revision.datos), {
         mensaje: "Pago corregido.",
@@ -77,7 +78,7 @@ export function FormCorregirPago({
   }
 
   return (
-    <form onSubmit={guardar} className="grid gap-3">
+    <Formulario error={error} onSubmit={guardar} className="grid gap-3">
       {resumen}
       <p className="text-sm text-subtle">
         Este pago ya está confirmado. La corrección queda anotada como un ajuste, con tu nombre y el
@@ -85,7 +86,11 @@ export function FormCorregirPago({
       </p>
       {pago.rolReceptor === "Cobrador" && (
         <Field label="Qué pasó">
-          <Select value={tipo} onChange={(evento) => setTipo(evento.target.value as TipoAjuste)}>
+          <Select
+            name="tipo"
+            value={tipo}
+            onChange={(evento) => setTipo(evento.target.value as TipoAjuste)}
+          >
             <option value="pago">La persona pagó otro valor</option>
             <option value="recepcion">Se confirmó dinero que no llegó</option>
             {sinEntregar > 0 && (
@@ -96,6 +101,7 @@ export function FormCorregirPago({
       )}
       <Field label={tipo === "pago" ? "Valor correcto del pago" : "Cuánto hay que descontar"}>
         <MoneyInput
+          name="monto"
           data-initial
           required
           value={valor}
@@ -105,6 +111,7 @@ export function FormCorregirPago({
       </Field>
       <Field label="Motivo">
         <Input
+          name="motivo"
           required
           maxLength={LARGO.motivo}
           value={motivo}
@@ -114,6 +121,6 @@ export function FormCorregirPago({
       </Field>
       <FormError error={error} />
       <SubmitButton pending={pendiente}>Guardar corrección</SubmitButton>
-    </form>
+    </Formulario>
   );
 }

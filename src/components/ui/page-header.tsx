@@ -31,7 +31,11 @@ export function PageHeader({ title, description, kicker, back, children, actions
             {back.label}
           </Link>
         )}
-        <h1 className="font-display text-[36px] leading-tight font-semibold tracking-[-0.055em] break-words text-plum-deep sm:text-[47px]">
+        <h1
+          // Recibe el foco al cambiar de pantalla: ver `AppShell`.
+          tabIndex={-1}
+          className="outline-none font-display text-[36px] leading-tight font-semibold tracking-[-0.055em] break-words text-plum-deep sm:text-[47px]"
+        >
           {title}
         </h1>
         <p className="mt-1 text-sm break-words text-subtle sm:text-base">{description}</p>

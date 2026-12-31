@@ -1,7 +1,7 @@
 "use client";
 
+import { FormError } from "@/components/ui/formulario";
 import { useState } from "react";
-import { FormError } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CONTROL, Field } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/icon";

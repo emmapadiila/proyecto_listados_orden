@@ -1,7 +1,7 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import { useState } from "react";
-import { FormError } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/ui/button";
 import { Field, Input, MoneyInput } from "@/components/ui/fields";
 import { api } from "@/config/api";
@@ -28,12 +28,13 @@ export function FormMovimiento({
   const esGasto = tipo === "gasto";
 
   return (
-    <form
+    <Formulario
+      error={error}
       className="grid gap-4"
       onSubmit={(evento) => {
         evento.preventDefault();
         const revision = revisar(datosMovimiento, { tipo, monto: interpretarCop(valor), titulo });
-        if (!revision.ok) return setError(revision.mensaje);
+        if (!revision.ok) return setError(revision);
         void enviar(() =>
           ejecutar(() => api.registrarMovimiento(revision.datos), {
             mensaje: esGasto ? "Gasto registrado." : "Ingreso registrado.",
@@ -45,6 +46,7 @@ export function FormMovimiento({
     >
       <Field label={`Monto (${negocio.moneda})`}>
         <MoneyInput
+          name="monto"
           data-initial
           required
           value={valor}
@@ -55,6 +57,7 @@ export function FormMovimiento({
       </Field>
       <Field label="Concepto">
         <Input
+          name="titulo"
           required
           maxLength={LARGO.concepto}
           value={titulo}
@@ -66,6 +69,6 @@ export function FormMovimiento({
       <SubmitButton pending={pendiente}>
         {esGasto ? "Guardar gasto" : "Guardar ingreso"}
       </SubmitButton>
-    </form>
+    </Formulario>
   );
 }

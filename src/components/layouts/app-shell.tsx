@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { BottomNav } from "@/components/navigation/bottom-nav";
 import { Brand } from "@/components/navigation/brand";
 import { listadoDeRuta, tituloRuta } from "@/components/navigation/rutas";
@@ -37,6 +37,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const nuevoListado = () =>
     abrir({ tipo: "nuevo-listado", clase: ruta === "/prestamos" ? "prestamo" : undefined });
 
+  const contenido = useRef<HTMLElement>(null);
+  const rutaEnfocada = useRef(ruta);
+
   // Se adelanta la descarga cuando el navegador queda libre: así la primera ventana abre al instante.
   useEffect(() => {
     const reloj = window.setTimeout(() => void cargarVentanas().catch(() => undefined), 1_500);
@@ -61,6 +64,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-canvas text-ink">
+      <a
+        href="#contenido"
+        onClick={(evento) => {
+          // Sin tocar la dirección, que guarda los filtros.
+          evento.preventDefault();
+          contenido.current?.focus();
+        }}
+        className="sr-only z-50 rounded-xl bg-plum px-4 py-3 text-sm font-bold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Saltar al contenido
+      </a>
       <Sidebar
         activo={activo}
         onInstalar={instalada ? undefined : () => abrir({ tipo: "instalar" })}
@@ -81,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 icon="search"
                 disabled={!negocio}
                 onClick={() => abrir({ tipo: "buscar" })}
-                aria-label="Buscar personas y movimientos"
+                aria-label="Buscar en Cifra: personas y movimientos"
                 className="w-11 px-0 lg:w-[195px] lg:justify-start lg:px-3"
               >
                 <span className="hidden lg:inline">Buscar en Cifra</span>
@@ -108,7 +122,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[1450px] px-4 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-7 sm:pt-7 lg:pb-8 xl:px-9">
+        <main
+          ref={contenido}
+          id="contenido"
+          tabIndex={-1}
+          className="outline-none mx-auto max-w-[1450px] px-4 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-7 sm:pt-7 lg:pb-8 xl:px-9"
+        >
           {negocio ? (
             <div key={ruta} className="animate-screen space-y-4 sm:space-y-5">
               {errorCarga && (
@@ -121,7 +140,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
               <CobrosFallidos />
               {/* Las listas leen sus filtros de la dirección, que no se conoce al compilar. */}
-              <Suspense fallback={<Esqueleto />}>{children}</Suspense>
+              <Suspense fallback={<Esqueleto />}>
+                {children}
+                <FocoDePantalla ruta={ruta} enfocadaRef={rutaEnfocada} contenido={contenido} />
+              </Suspense>
             </div>
           ) : error ? (
             <EmptyState
@@ -150,6 +172,31 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Toast aviso={aviso} onClose={cerrarAviso} />
     </div>
   );
+}
+
+/**
+ * Al cambiar de pantalla, el foco pasa a su título: si no, se quedaría en el enlace pulsado, y
+ * quien usa teclado o lector no sabría que cambió. Va junto a la pantalla, dentro de `Suspense`,
+ * para actuar cuando ya se ve y no mientras carga.
+ */
+function FocoDePantalla({
+  ruta,
+  enfocadaRef,
+  contenido,
+}: {
+  ruta: string;
+  enfocadaRef: RefObject<string>;
+  contenido: RefObject<HTMLElement | null>;
+}) {
+  useEffect(() => {
+    // Al abrir la aplicación, el foco empieza donde siempre.
+    if (enfocadaRef.current === ruta) return;
+    enfocadaRef.current = ruta;
+    if (document.querySelector("dialog[open]")) return;
+    const titulo = contenido.current?.querySelector<HTMLElement>("h1");
+    (titulo ?? contenido.current)?.focus({ preventScroll: true });
+  }, [ruta, enfocadaRef, contenido]);
+  return null;
 }
 
 function Esqueleto() {

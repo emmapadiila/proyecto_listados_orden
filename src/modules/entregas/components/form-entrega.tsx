@@ -1,7 +1,8 @@
 "use client";
 
+import { FormError, Formulario } from "@/components/ui/formulario";
 import { useState } from "react";
-import { FormError, Notice } from "@/components/ui/badge";
+import { Notice } from "@/components/ui/badge";
 import { Button, SubmitButton } from "@/components/ui/button";
 import { Field, MoneyInput, Select } from "@/components/ui/fields";
 import { ErrorLectura, EsqueletoFilas } from "@/components/ui/lista-progresiva";
@@ -67,7 +68,7 @@ export function FormEntrega({
       monto: interpretarCop(parcial) ?? null,
       cobradorId: filtro || undefined,
     });
-    if (!revision.ok) return setError(revision.mensaje);
+    if (!revision.ok) return setError(revision);
     void enviar(() =>
       ejecutar(() => api.registrarEntrega({ accion, ...revision.datos }), {
         mensaje: accion === "confirmar" ? "Recepción confirmada." : "Entrega registrada.",
@@ -78,7 +79,7 @@ export function FormEntrega({
   }
 
   return (
-    <form onSubmit={guardar} className="grid gap-3">
+    <Formulario error={error} onSubmit={guardar} className="grid gap-3">
       {esAdmin && (
         <div role="group" aria-label="Tipo de entrega" className="grid grid-cols-2 gap-2">
           {ACCIONES.map((opcion) => (
@@ -106,7 +107,11 @@ export function FormEntrega({
       </Notice>
       {cuentas.length > 1 && (
         <Field label="Filtrar por cobrador">
-          <Select value={filtro} onChange={(evento) => setFiltro(evento.target.value)}>
+          <Select
+            name="cobradorId"
+            value={filtro}
+            onChange={(evento) => setFiltro(evento.target.value)}
+          >
             <option value="">Todos los cobradores</option>
             {cuentas.map(({ id }) => (
               <option key={id} value={id}>
@@ -118,6 +123,7 @@ export function FormEntrega({
       )}
       <Field label="Monto parcial (opcional)">
         <MoneyInput
+          name="monto"
           value={parcial}
           onValue={setParcial}
           placeholder="En blanco para usar el total"
@@ -127,6 +133,6 @@ export function FormEntrega({
       <SubmitButton pending={pendiente} disabled={!disponible}>
         {accion === "confirmar" ? "Confirmar recepción" : "Registrar entrega"}
       </SubmitButton>
-    </form>
+    </Formulario>
   );
 }
