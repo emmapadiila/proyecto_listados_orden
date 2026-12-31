@@ -50,21 +50,22 @@ Abre <http://localhost:3000>. En modo de demostración no hace falta completar n
 
 ## Comandos
 
-| Comando                   | Uso                                                                  |
-| ------------------------- | -------------------------------------------------------------------- |
-| `npm run dev`             | Servidor de desarrollo                                               |
-| `npm run build`           | Compilación de producción                                            |
-| `npm run start`           | Servir la compilación                                                |
-| `npm run lint`            | Revisar el código con ESLint                                         |
-| `npm run typecheck`       | Comprobar los tipos                                                  |
-| `npm run test`            | Ejecutar las pruebas                                                 |
-| `npm run test:supabase`   | Probar la API y la base con Supabase local. Compila en modo servidor |
-| `npm run test:mutaciones` | Romper reglas a propósito y ver que se detectan                      |
-| `npm run format`          | Dar formato al código                                                |
-| `npm run db:start`        | Arrancar Supabase en local (requiere Docker)                         |
-| `npm run db:stop`         | Detener Supabase local                                               |
-| `npm run db:reset`        | Recrear la base local con los datos de ejemplo                       |
-| `npm run db:types`        | Generar los tipos desde la base local                                |
+| Comando                   | Uso                                                                      |
+| ------------------------- | ------------------------------------------------------------------------ |
+| `npm run dev`             | Servidor de desarrollo                                                   |
+| `npm run build`           | Compilación de producción                                                |
+| `npm run start`           | Servir la compilación                                                    |
+| `npm run lint`            | Revisar el código con ESLint                                             |
+| `npm run typecheck`       | Comprobar los tipos                                                      |
+| `npm run test`            | Ejecutar las pruebas                                                     |
+| `npm run test:e2e`        | Recorrer la aplicación en un navegador, con datos ficticios y sin Docker |
+| `npm run test:supabase`   | Probar la API y la base con Supabase local. Compila en modo servidor     |
+| `npm run test:mutaciones` | Romper reglas a propósito y ver que se detectan                          |
+| `npm run format`          | Dar formato al código                                                    |
+| `npm run db:start`        | Arrancar Supabase en local (requiere Docker)                             |
+| `npm run db:stop`         | Detener Supabase local                                                   |
+| `npm run db:reset`        | Recrear la base local con los datos de ejemplo                           |
+| `npm run db:types`        | Generar los tipos desde la base local                                    |
 
 ## Estructura
 

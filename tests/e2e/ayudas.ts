@@ -25,3 +25,12 @@ export async function cobrar(page: Page, persona: string, monto: string) {
 /** Lo que harán los próximos cobros. Ver `src/mocks/fallos-demo.ts`. */
 export const simular = (page: Page, ...planes: ("rechazo" | "corte" | "lento" | "ok")[]) =>
   page.evaluate((plan) => sessionStorage.setItem("cifra-fallos", plan), planes.join(","));
+
+/** Cambia de persona en la demostración, para probar permisos distintos. */
+export async function usarPerfil(page: Page, nombre: string) {
+  await page.goto("/perfil");
+  await boton(page, `Activar a ${nombre}`).click();
+  await expect(
+    page.getByText(new RegExp(`Ahora usas el perfil de ${nombre}`)).first(),
+  ).toBeVisible();
+}
