@@ -45,7 +45,7 @@ export const buscar = ({ db, espacioId }: Contexto, id: string) =>
 export const insertar = (
   { db }: Contexto,
   registroId: string,
-  { monto, metodo, receptorId, fecha }: DatosPago,
+  { monto, saldo, metodo, receptorId, fecha }: DatosPago,
   clave: string,
 ) =>
   ejecutar(() =>
@@ -57,6 +57,7 @@ export const insertar = (
       p_receptor_id: receptorId,
       p_clave: clave,
       p_fecha: fecha,
+      p_saldo: saldo,
     }),
   );
 

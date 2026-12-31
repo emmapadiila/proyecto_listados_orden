@@ -110,8 +110,14 @@ describe("un abono, escrito en el formulario y enviado a la API", () => {
 
   it("omitir el monto no cobra todo: hay que pedirlo con null", async () => {
     expect((await enviar(pagar, { metodo: "Efectivo", receptorId: ID })).estado).toBe(400);
-    expect(revisar(datosPagoHasta(SALDO), pago(null)).ok).toBe(true);
-    expect((await enviar(pagar, pago(null))).estado).toBe(201);
+    expect((await enviar(pagar, { ...pago(null), saldo: SALDO })).estado).toBe(201);
+  });
+
+  it("cobrar todo exige decir qué saldo se autorizó, en los dos lados", async () => {
+    const mensaje = "Indica el saldo que vas a cobrar.";
+    expect(revisar(datosPagoHasta(SALDO), pago(null))).toMatchObject({ ok: false, mensaje });
+    expect((await enviar(pagar, pago(null))).error?.mensaje).toBe(mensaje);
+    expect(revisar(datosPagoHasta(SALDO), { ...pago(null), saldo: SALDO }).ok).toBe(true);
   });
 
   it("la API no acepta campos que no conoce", async () => {

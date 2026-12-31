@@ -113,6 +113,23 @@ describe("personas", () => {
 });
 
 describe("pagos y entregas", () => {
+  it("pagar todo se rechaza si el saldo ya no es el que se vio", () => {
+    const antes = crearSemilla();
+    const { id } = buscar(antes, idDemo("pollos-2"), "Yesid Castro");
+    const pago = { metodo: "Efectivo", receptorId: idDemo("laura") };
+    const trasAbono = registrarPago(antes, id, { ...pago, monto: 8_000 });
+    const todo = (saldo: number) => registrarPago(trasAbono, id, { ...pago, monto: null, saldo });
+    expect(() => todo(38_000)).toThrow("El saldo cambió: ahora debe $30.000.");
+    expect(
+      todo(30_000)
+        .registros.find((r) => r.id === id)
+        ?.pagos.at(-1),
+    ).toMatchObject({
+      tipo: "completo",
+      monto: 30_000,
+    });
+  });
+
   it("un cobrador debe entregar y un administrador confirma, también por partes", () => {
     let espacio = crearSemilla();
     const { id } = buscar(espacio, idDemo("pollos-2"), "Yesid Castro");

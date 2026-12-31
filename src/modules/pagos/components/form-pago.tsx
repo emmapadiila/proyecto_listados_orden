@@ -58,6 +58,8 @@ export function FormPago({
     evento.preventDefault();
     const revision = revisar(datosPagoHasta(saldo), {
       monto: pagaTodo ? null : monto,
+      // Lo que dice el botón: si cambió, no se cobra otra cifra sin preguntar.
+      saldo: pagaTodo ? saldo : undefined,
       metodo,
       receptorId,
       fecha: anterior ? aInstante(fecha) : undefined,

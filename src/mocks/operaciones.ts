@@ -273,6 +273,12 @@ export function registrarPago(espacio: Espacio, registroId: string, datos: Datos
     );
   }
   const saldo = saldoRegistro(registro);
+  if (datos.monto === null && datos.saldo !== undefined && datos.saldo !== saldo) {
+    throw new ErrorCifra(
+      "saldo_cambiado",
+      `El saldo cambió: ahora debe ${formatoCop(saldo)}. Revísalo y confirma de nuevo.`,
+    );
+  }
   const monto = datos.monto ?? saldo;
   if (!montoValido(monto) || monto > saldo) {
     throw new Error("El monto debe ser mayor a cero y no superar el saldo pendiente.");

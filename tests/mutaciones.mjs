@@ -87,6 +87,11 @@ const MUTACIONES = {
   "un abono supera la deuda":
     cambiar("registrar_pago", "or v_monto > v_debe", "") +
     "drop trigger revisar_pago on public.pagos;",
+  "pagar todo cobra un saldo distinto del que se vio": cambiar(
+    "registrar_pago",
+    "p_monto is null and p_saldo <> v_debe",
+    "false",
+  ),
   "el saldo no se comprueba al escribir en la tabla": "drop trigger revisar_pago on public.pagos;",
   "una entrega supera el dinero disponible": cambiar("mover_dinero", "or v_restante > 0", ""),
   "lo disponible no se comprueba al escribir en la tabla": `

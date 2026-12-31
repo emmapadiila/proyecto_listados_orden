@@ -1549,6 +1549,7 @@ export type Database = {
           p_monto: number;
           p_receptor_id: string;
           p_registro_id: string;
+          p_saldo?: number;
         };
         Returns: string;
       };

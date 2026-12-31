@@ -91,10 +91,16 @@ describe("traducción a los endpoints", () => {
   const casos: [string, () => Promise<unknown>, string, string, unknown?][] = [
     [
       "pago",
-      () => apiRemota.registrarPago("r", { monto: null, metodo: "Nequi", receptorId: "q" }),
+      () =>
+        apiRemota.registrarPago("r", {
+          monto: null,
+          saldo: 9_000,
+          metodo: "Nequi",
+          receptorId: "q",
+        }),
       "POST",
       "/api/registros/r/pagos",
-      { monto: null, metodo: "Nequi", receptorId: "q" },
+      { monto: null, saldo: 9_000, metodo: "Nequi", receptorId: "q" },
     ],
     [
       "entrega",

@@ -27,16 +27,11 @@ Hecha el 24 de diciembre de 2026 con PostgreSQL 17, Auth, API REST y buzón de p
 
 ## Mejoras en curso
 
-### «Pagar todo» y los cambios de saldo simultáneos
+### Cobro simultáneo de todo el saldo
 
-El botón muestra «Cobrar $50.000», pero se envía `monto: null`, que significa «todo el saldo». Si otra persona registra un abono de $20.000 justo antes, PostgreSQL cobra los $30.000 que quedan. Las cuentas son correctas y no se cobra de más, pero quien pulsó el botón autorizó otra cifra.
+Corregido el 30 de diciembre de 2026. Antes, el botón decía «Cobrar $50.000» pero se pedía «todo el saldo»: si alguien abonaba justo antes, se cobraba otra cifra. Ahora se envía también el saldo que la persona vio y PostgreSQL lo compara con la fila ya bloqueada. Si cambió, no cobra y responde con el saldo nuevo.
 
-Se resolverá con la actualización optimista:
-
-- [ ] Enviar también el monto que la persona vio.
-- [ ] Si ya no coincide con el saldo, PostgreSQL rechaza el cobro dentro de la misma transacción.
-- [ ] La pantalla deshace el cambio, muestra el saldo nuevo y pide confirmar de nuevo.
-- [ ] Probarlo con dos cobros simultáneos contra Supabase local.
+- [ ] Falta repetir contra Supabase local la prueba de dos cobros simultáneos (`tests/api/negocio.test.ts`).
 
 ### Comprobaciones que esperan a Docker
 

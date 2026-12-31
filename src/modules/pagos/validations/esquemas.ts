@@ -2,9 +2,11 @@ import { z } from "zod";
 import { formatoCop } from "@/utils/dinero";
 import { busqueda, diferencia, id, metodo, monto, motivo, paginacion } from "@/validations/comunes";
 
-export const datosPago = z.strictObject({
+const pago = z.strictObject({
   /** `null` paga todo el saldo. Es obligatorio escribirlo: omitirlo por error no debe cobrar todo. */
   monto: monto.nullable(),
+  /** El saldo que vio quien autoriza pagar todo. Si ya cambió, PostgreSQL no cobra. */
+  saldo: monto.optional(),
   metodo,
   /** Quién recibió el dinero. Quién lo registra sale de la sesión. */
   receptorId: z.uuid("Selecciona quién recibió el dinero."),
@@ -13,6 +15,11 @@ export const datosPago = z.strictObject({
     .refine((fecha) => Date.parse(fecha) >= Date.UTC(2000, 0, 1), "Revisa el año.")
     .optional(),
 });
+const indicaSaldo = (datos: { monto: number | null; saldo?: number }) =>
+  datos.monto !== null || datos.saldo !== undefined;
+const FALTA_SALDO = { path: ["saldo"], message: "Indica el saldo que vas a cobrar." };
+
+export const datosPago = pago.refine(indicaSaldo, FALTA_SALDO);
 export type DatosPago = z.infer<typeof datosPago>;
 
 /**
@@ -20,11 +27,13 @@ export type DatosPago = z.infer<typeof datosPago>;
  * que bloquea a la persona y compara con el saldo de ese instante.
  */
 export const datosPagoHasta = (saldo: number) =>
-  datosPago.extend({
-    monto: monto
-      .max(saldo, `El abono supera el saldo pendiente de ${formatoCop(saldo)}.`)
-      .nullable(),
-  });
+  pago
+    .extend({
+      monto: monto
+        .max(saldo, `El abono supera el saldo pendiente de ${formatoCop(saldo)}.`)
+        .nullable(),
+    })
+    .refine(indicaSaldo, FALTA_SALDO);
 
 export const datosAjuste = z
   .strictObject({

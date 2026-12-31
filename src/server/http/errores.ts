@@ -32,6 +32,7 @@ const CODIGOS: Record<string, [number, string, string]> = {
   P0002: [404, "no_encontrado", "No existe o no tienes acceso."],
   "23503": [409, "conflicto", "Un dato relacionado ya no está disponible."],
   "23505": [409, "duplicado", "Ya existe un dato igual."],
+  CF409: [409, "saldo_cambiado", "El saldo cambió. Revísalo y confirma de nuevo."],
   "23514": [422, "regla_incumplida", "Los datos no cumplen las reglas."],
   "40001": [503, "reintentar", "Hay muchos cambios a la vez. Inténtalo de nuevo."],
   "40P01": [503, "reintentar", "Hay muchos cambios a la vez. Inténtalo de nuevo."],

@@ -61,7 +61,7 @@ Cada producto es `{ id?, concepto, monto?, pesoOz?, cantidad? }`. Una libra son 
 
 | Método y ruta                                         | Quién                        | Entrada                                                                                                                               |
 | ----------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /registros/:id/pagos` (clave)                   | Miembro                      | `monto` (null paga todo el saldo), `metodo`, `receptorId`, `fecha?`                                                                   |
+| `POST /registros/:id/pagos` (clave)                   | Miembro                      | `monto` (null paga todo; exige `saldo`, el que se vio, y da `saldo_cambiado` si ya es otro), `metodo`, `receptorId`, `fecha?`         |
 | `GET /pagos`, `GET /pagos/:id`                        | Miembro                      | `q?`, `tipo?`, `metodoId?`, `registroId?`, `listadoId?`, `clienteId?`, `receptorId?`, `estado?` (no se combina con los tres primeros) |
 | `POST /pagos/:id/anulacion`                           | Administrador                | `motivo`. Solo si el dinero no se ha entregado ni confirmado                                                                          |
 | `POST /pagos/:id/ajustes` (clave)                     | Administrador                | `tipo` (`pago`, `sin_entregar`, `recepcion`), `monto` (diferencia), `motivo`                                                          |
@@ -97,7 +97,7 @@ Por dirección IP y minuto, en cada instancia del servidor: 20 a `/auth` (entrar
 | `sin_sesion`, `credenciales_invalidas`                                                                                                | 401      |
 | `sin_permiso`, `sin_espacio`, `correo_sin_confirmar`, `sesion_antigua`, `cuenta_bloqueada`, `registro_cerrado`, `origen_no_permitido` | 403      |
 | `no_encontrado` (también lo de otro negocio)                                                                                          | 404      |
-| `duplicado`, `conflicto`                                                                                                              | 409      |
+| `duplicado`, `conflicto`, `saldo_cambiado`                                                                                            | 409      |
 | `demasiado_grande`, `formato_no_admitido`                                                                                             | 413, 415 |
 | `regla_incumplida`                                                                                                                    | 422      |
 | `demasiados_intentos`                                                                                                                 | 429      |

@@ -43,6 +43,9 @@ const efectivo = (monto: number | null, receptorId = ids.admin) => ({
   receptorId,
 });
 
+/** Pagar todo lo que se debe, diciendo cuánto es. */
+const todo = (saldo: number, receptorId?: string) => ({ ...efectivo(null, receptorId), saldo });
+
 describe("recorrido completo", () => {
   it("del listado con precio a la confirmación del dinero", async () => {
     const lista = await listado({ nombre: "Pollos", precio: 9_500 });
@@ -71,7 +74,7 @@ describe("recorrido completo", () => {
     const resto = await admin.ok(
       "POST",
       `/api/registros/${registro.registroId}/pagos`,
-      efectivo(null, ids.cobrador),
+      todo(33_000, ids.cobrador),
     );
     expect(resto).toMatchObject({
       tipo: "completo",
@@ -108,7 +111,7 @@ describe("recorrido completo", () => {
 
   it("corrige dinero confirmado con ajustes, y el contrato del frontend cuadra", async () => {
     const { registroId } = await persona();
-    const pago = await admin.ok("POST", `/api/registros/${registroId}/pagos`, efectivo(null));
+    const pago = await admin.ok("POST", `/api/registros/${registroId}/pagos`, todo(100_000));
     const anular = await admin.pedir("POST", `/api/pagos/${pago.pagoId}/anulacion`, {
       motivo: "Error",
     });
@@ -128,7 +131,7 @@ describe("recorrido completo", () => {
     const cobrado = await admin.ok(
       "POST",
       `/api/registros/${otra.registroId}/pagos`,
-      efectivo(null, ids.cobrador),
+      todo(50_000, ids.cobrador),
     );
     await admin.ok("POST", "/api/confirmaciones", { registroIds: [otra.registroId], monto: null });
     for (const [tipo, monto] of [
@@ -213,13 +216,13 @@ describe("recorrido completo", () => {
         ({ id }: { id: string }) => id === lista.id,
       );
     expect([await enLista("activos"), await enLista("archivados")]).toEqual([false, true]);
-    const pago = await admin.pedir("POST", `/api/registros/${registroId}/pagos`, efectivo(null));
+    const pago = await admin.pedir("POST", `/api/registros/${registroId}/pagos`, todo(10_000));
     expect([pago.estado, pago.error?.mensaje]).toEqual([
       422,
       "El listado está archivado. Restáuralo para hacer cambios.",
     ]);
     await admin.ok("DELETE", `/api/listados/${lista.id}/archivo`);
-    await admin.ok("POST", `/api/registros/${registroId}/pagos`, efectivo(null));
+    await admin.ok("POST", `/api/registros/${registroId}/pagos`, todo(10_000));
   });
 
   it("edita una persona, guarda el historial y busca clientes en todo el negocio", async () => {
@@ -266,6 +269,21 @@ describe("recorrido completo", () => {
 });
 
 describe("duplicados y simultaneidad", () => {
+  it("dos personas cobran todo a la vez: una cobra y la otra ve el saldo nuevo", async () => {
+    const { registroId } = await persona(50_000);
+    const ruta = `/api/registros/${registroId}/pagos`;
+    const respuestas = await Promise.all([
+      admin.pedir("POST", ruta, todo(50_000)),
+      cobrador.pedir("POST", ruta, todo(50_000, ids.cobrador)),
+    ]);
+    expect(respuestas.map(({ estado }) => estado).sort()).toEqual([201, 409]);
+    expect(respuestas.find(({ error }) => error)?.error).toMatchObject({
+      codigo: "saldo_cambiado",
+      mensaje: "El saldo cambió: ahora debe $0. Revísalo y confirma de nuevo.",
+    });
+    expect((await admin.ok("GET", `/api/registros/${registroId}`)).pagado).toBe(50_000);
+  });
+
   it("diez envíos simultáneos con la misma clave crean una sola cosa", async () => {
     const lista = await listado();
     const { registroId } = await persona();
@@ -479,6 +497,7 @@ describe("seguridad", () => {
     delete sinMonto.monto;
     for (const cuerpo of [
       sinMonto,
+      efectivo(null),
       efectivo(0),
       efectivo(-5),
       efectivo(1.5),

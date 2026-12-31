@@ -169,6 +169,22 @@ describe("pagos", () => {
     await s.rechaza(/no superar el saldo/, PAGAR, [registro, null, "Efectivo", LAURA, clave()]);
   });
 
+  prueba("pagar todo solo cobra el saldo que la persona vio", async (s) => {
+    await s.como(cuenta(1));
+    const { registro } = await s.persona();
+    const TODO = "select registrar_pago($1, null, 'Efectivo', $2, $3, null, $4) as id";
+    // Ana ve $100.000. Antes de que confirme, alguien registra un abono.
+    await s.pagar(registro, 20_000, LAURA);
+    const mensaje = /El saldo cambió: ahora debe \$80\.000\. Revísalo y confirma de nuevo\./;
+    await s.rechaza(mensaje, TODO, [registro, LAURA, clave(), 100_000]);
+    expect(await s.saldo(registro)).toMatchObject({ pagado: 20_000, debe: 80_000 });
+    const unica = clave();
+    const { id } = await s.uno<{ id: string }>(TODO, [registro, LAURA, unica, 80_000]);
+    expect(await s.saldo(registro)).toMatchObject({ debe: 0, estado_pago: "pagado" });
+    // Un reintento del mismo cobro devuelve el pago, aunque el saldo ya sea otro.
+    expect(await s.uno(TODO, [registro, LAURA, unica, 80_000])).toEqual({ id });
+  });
+
   prueba("la misma clave no cobra dos veces ni sirve para otro pago", async (s) => {
     await s.como(cuenta(1));
     const { registro } = await s.persona();
